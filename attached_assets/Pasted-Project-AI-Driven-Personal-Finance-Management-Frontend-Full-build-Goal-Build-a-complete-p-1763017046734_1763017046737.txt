@@ -1,0 +1,101 @@
+Project: AI-Driven Personal Finance Management — Frontend (Full-build)
+
+Goal:
+Build a complete, production-ready frontend for the "AI-Driven Personal Finance Management Web Application". The app should be implemented with React (Vite), Tailwind CSS, and include all modules listed below. Provide working code, a local mock API for development, README with run instructions, and deployment-ready build scripts. Focus on clean, modular code, accessibility, and developer ergonomics.
+
+Tech Stack & Tools:
+- Vite + React (JS or TS — pick JS unless TS is requested)
+- Tailwind CSS for styling
+- React Router (v6) for routing
+- TanStack Query (React Query v5) for server state
+- Axios for API calls
+- Chart.js (react-chartjs-2) for charts
+- Heroicons (or similar) for icons
+- dayjs for date handling
+- Optional: Headless UI for modals (or custom modal)
+- Mock server: json-server or msw for local API endpoints
+- Testing: Jest + React Testing Library for unit components; simple Cypress or Playwright E2E tests optional
+- Linting & Formatting: ESLint + Prettier
+- Git repo + README with instructions
+
+High-level Requirements:
+1. Project scaffold using Vite. Tailwind must be configured and working.
+2. Implement the following modules/pages:
+   - Authentication (Login page, placeholder backend flows; AuthProvider with refresh logic)
+   - Dashboard (summary cards, spending trend chart, next-month AI estimate)
+   - Transactions (list, filters, pagination, view/categorize actions)
+   - Goals & Budget (create/edit goals, progress cards)
+   - Integrations (Plaid stub button + instructions to wire backend)
+   - Alerts & Notifications (alerts center + toasts)
+   - Profile & Security (change password placeholder, 2FA toggle stub)
+   - Admin/Debug page: view mock data & reinitialize mock DB
+3. Components/UX:
+   - Reusable components: Layout (Header, Sidebar), SummaryCard, TransactionsTable, ChartLine, CategoryModal, Toast.
+   - Responsive design with mobile-first breakpoints.
+   - Accessibility: semantic HTML, ARIA labels for interactive elements, keyboard navigable modals.
+4. Data & API contract:
+   - Use Axios instance with baseURL from `VITE_API_BASE`.
+   - Provide mock API endpoints (json-server or msw) with realistic response shapes:
+     - GET /auth/me -> { user }
+     - POST /auth/login -> { user, tokens }
+     - GET /user/summary -> { balance, monthSpend, monthIncome, savingsRate, nextMonthEstimate, trend:{labels[], values[]} }
+     - GET /transactions?limit&page&from&to&category -> { transactions: [...], total }
+     - PUT /transactions/:id -> { transaction }
+     - GET /predictions -> { monthly: [...], nextMonthEstimate }
+     - GET/POST /goals -> CRUD for goals
+     - GET /alerts -> { alerts: [...] }
+   - Include example mock data seeded for immediate dev (at least 20 transactions).
+5. React Query usage:
+   - Use the v5 single-object signature: `useQuery({ queryKey, queryFn, ... })`.
+   - Provide proper cache keys & invalidation on mutations (e.g., updating category should invalidate transactions and summary).
+6. State management:
+   - Keep server data in React Query.
+   - Use minimal local/global state (Context or Zustand) only for UI state (theme, sidebar).
+7. Security notes:
+   - Do not store sensitive tokens in localStorage for demo; simulate httpOnly cookie flow in comments/instructions.
+   - Mask account numbers in UI.
+8. Developer ergonomics:
+   - Provide `.env.example` with `VITE_API_BASE` and instructions to start mock server.
+   - Detailed README with: setup, run (dev), run mock API, build, test, and deploy steps.
+   - Provide a script `npm run mock` to start the mock API and seeded data.
+9. Tests:
+   - Add at least 3 unit tests for core components (SummaryCard, TransactionsTable, CategoryModal).
+   - Add one simple integration test (login flow) using React Testing Library.
+10. CI (optional but preferred):
+    - Add GitHub Actions workflow to run lint, tests and build.
+
+UI/Design Requirements:
+- Clean, minimal dashboard: 3 summary cards, a line chart for monthly spend, a goals widget, and latest alerts.
+- Transactions page: table with Date, Description, Category, Amount, Actions. Filters above table.
+- Category modal for categorizing a transaction (modal with input and Save/Cancel).
+- Mobile-friendly: single-column stacking on small screens.
+
+Deliverables:
+- Full project repository structure in Replit workspace with all files.
+- README with commands:
+  - `npm install`
+  - `npm run dev` (starts frontend)
+  - `npm run mock` (starts mock API)
+  - `npm run test`
+  - `npm run build`
+- A `mock/` folder with `db.json` (json-server) or msw handlers plus seed data.
+- Provide a short video/text walkthrough of how the app works (optional but helpful).
+- All code formatted (Prettier) and linted (ESLint).
+
+Behavioral expectations for the generator:
+- Use functional React components and hooks.
+- Keep code modular and well-commented.
+- Use modern JS features but keep compatibility for Node 18+.
+- Where backend behavior is required (Plaid), include clear TODOs and instructions (server endpoints needed, expected request/response).
+- Ensure React Query v5 API usage.
+
+Extra (nice-to-have):
+- Dark mode toggle.
+- CSV export of transactions.
+- Debounced search on transactions.
+- Basic analytics card showing top categories by spend.
+
+Final note for Replit:
+- After generating the project, run `npm install` and `npm run mock` and `npm run dev` to verify the UI loads and mock endpoints respond. Fix any immediate runtime errors and ensure `/transactions` and `/` (dashboard) show seeded data.
+
+End of prompt.
