@@ -1,0 +1,3710 @@
+================================================================================
+                        WEALTHPILOT - COMPLETE PROJECT DOCUMENTATION
+                  AI-Powered Personal Finance Management Application
+================================================================================
+
+This document provides comprehensive documentation of the WealthPilot project,
+including architecture, pages, components, calculations, and workflow details.
+
+================================================================================
+TABLE OF CONTENTS
+================================================================================
+1. Project Overview
+2. Technology Stack
+3. Project Structure
+4. Frontend Pages and Their Functionality
+5. Backend Services and APIs
+6. Database Schema and Data Models
+7. Key Calculations and Business Logic
+8. Authentication System
+9. Integration Points
+10. Configuration Files
+11. End-to-End Workflow Examples
+12. Production Readiness Checklist
+
+================================================================================
+1. PROJECT OVERVIEW
+================================================================================
+
+PROJECT NAME: WealthPilot (FinanceAI)
+TYPE: AI-powered personal finance management web application
+TARGET USERS: Individuals seeking financial insights and automated money management
+
+PRIMARY FEATURES:
+  • Real-time financial dashboard with account overview
+  • Transaction management with OCR-based passbook upload
+  • Goal tracking and progress monitoring
+  • AI-powered spending predictions and analysis
+  • Personalized mutual fund recommendations
+  • Budget alerts and notifications
+  • Bank account integration via Plaid API
+  • User authentication and profile management
+  • Multi-storage support (in-memory, MongoDB, PostgreSQL-ready)
+
+MAIN OBJECTIVE:
+  Help users track spending, understand financial patterns, achieve goals, and
+  make informed financial decisions through AI-driven insights and real-time data.
+
+================================================================================
+2. TECHNOLOGY STACK
+================================================================================
+
+FRONTEND:
+  • React 18 with TypeScript for type-safe UI development
+  • Vite bundler for fast development and optimized builds
+  • TanStack Query v5 (React Query) for server state management
+  • Wouter for lightweight client-side routing
+  • Tailwind CSS for responsive styling
+  • shadcn/ui component library (pre-built accessible components)
+  • Chart.js + react-chartjs-2 for data visualizations
+  • React Hook Form + Zod for forms and validation
+  • React Toast for notifications
+
+BACKEND:
+  • Express.js framework
+  • TypeScript for type safety
+  • Node.js runtime
+  • Mongoose for MongoDB queries
+  • Drizzle ORM for PostgreSQL (configured but not active)
+  • Tesseract.js for OCR (optical character recognition)
+  • pdfjs-dist for PDF text extraction
+  • pdf2pic for PDF to image conversion (OCR fallback)
+  • Sharp for image preprocessing
+  • Multer for file upload handling
+  • Plaid SDK for bank integration
+
+DATABASE OPTIONS:
+  • In-memory storage (default for development)
+  • MongoDB (configured via MONGODB_URI)
+  • PostgreSQL (prepared with Drizzle ORM)
+
+DEPLOYMENT:
+  • Full-stack built on Vite (frontend) + Express (backend)
+  • File uploads stored in /uploads directory
+  • Cookies for session management
+
+================================================================================
+3. PROJECT STRUCTURE
+================================================================================
+
+WealthPilot/
+├── frontend/                          # React frontend application
+│   ├── index.html                     # HTML entry point
+│   ├── src/
+│   │   ├── App.tsx                    # Main app router component
+│   │   ├── main.tsx                   # React entry point
+│   │   ├── index.css                  # Global styles
+│   │   ├── pages/                     # Page components (11 routes)
+│   │   │   ├── Landing.tsx            # Marketing page
+│   │   │   ├── Login.tsx              # Authentication page
+│   │   │   ├── Signup.tsx             # Registration page
+│   │   │   ├── Dashboard.tsx          # Main dashboard
+│   │   │   ├── Transactions.tsx       # Transaction list & upload
+│   │   │   ├── Goals.tsx              # Goal management
+│   │   │   ├── SpendingAnalysis.tsx   # Detailed spending insights
+│   │   │   ├── MutualFunds.tsx        # Fund recommendations
+│   │   │   ├── Alerts.tsx             # Notification center
+│   │   │   ├── Integrations.tsx       # Plaid bank connection
+│   │   │   ├── Profile.tsx            # User settings
+│   │   │   └── not-found.tsx          # 404 page
+│   │   ├── components/                # Reusable components
+│   │   │   ├── AppSidebar.tsx         # Navigation sidebar
+│   │   │   ├── CategoryModal.tsx      # Edit transaction category
+│   │   │   ├── EmptyState.tsx         # Empty state UI
+│   │   │   ├── PassbookUploadModal.tsx# File upload interface
+│   │   │   ├── ProtectedRoute.tsx     # Auth guard component
+│   │   │   ├── SpendingChart.tsx      # Chart visualization
+│   │   │   ├── SummaryCard.tsx        # Info card component
+│   │   │   └── ui/                    # shadcn/ui components
+│   │   │       └── [25+ UI components]
+│   │   ├── contexts/
+│   │   │   └── AuthContext.tsx        # Global auth state management
+│   │   ├── hooks/
+│   │   │   ├── use-mobile.tsx         # Responsive design hook
+│   │   │   └── use-toast.ts           # Toast notifications hook
+│   │   └── lib/
+│   │       ├── queryClient.ts         # TanStack Query configuration
+│   │       └── utils.ts               # Utility functions
+│   └── public/                        # Static assets
+│
+├── backend/                           # Express backend API
+│   ├── index.ts                       # Server initialization
+│   ├── routes.ts                      # All API endpoints
+│   ├── storage.ts                     # Storage interface (abstraction)
+│   ├── storage-mongodb.ts             # MongoDB implementation
+│   ├── mongodb.ts                     # MongoDB schemas
+│   ├── ocr-service.ts                 # Passbook OCR extraction
+│   ├── mutual-funds-service.ts        # Fund recommendations DB
+│   ├── plaid.ts                       # Plaid API integration
+│   ├── notification-service.ts        # Placeholder for notifications
+│   └── vite.ts                        # Vite dev server handling
+│
+├── shared/
+│   └── schema.ts                      # Zod validation schemas & types
+│
+├── config files:
+│   ├── package.json                   # Dependencies & scripts
+│   ├── vite.config.ts                 # Frontend build & API proxy
+│   ├── tsconfig.json                  # TypeScript configuration
+│   ├── tailwind.config.ts             # Tailwind CSS theme
+│   ├── postcss.config.js              # PostCSS (for Tailwind)
+│   ├── drizzle.config.ts              # Drizzle ORM config
+│   └── components.json                # shadcn/ui config
+│
+├── scripts:
+│   ├── seed.js                        # Database seeding
+│   ├── seed-demo.js                   # Demo data generation
+│   ├── generate-signup.js             # Auto user creation
+│   ├── add-mock-transactions.js       # Test transaction data
+│   ├── verify-data.js                 # Data validation
+│   ├── test-api.ps1                   # PowerShell API tests
+│   ├── seed-demo.ps1                  # PowerShell seeding
+│   └── add-data-examples.ps1          # PowerShell data addition
+│
+├── uploads/                           # Directory for uploaded passbooks
+├── eng.traineddata                    # Tesseract OCR language model
+├── README.md                          # Project readme
+└── various config files
+
+================================================================================
+4. FRONTEND PAGES AND THEIR FUNCTIONALITY
+================================================================================
+
+PAGE 1: LANDING PAGE (/)
+─────────────────────────────────────
+Purpose: Marketing/onboarding page
+Component: frontend/src/pages/Landing.tsx
+
+Features:
+  • Hero section with app pitch
+  • Feature highlights with icons
+  • Call-to-action buttons to Sign Up / Log In
+  • Responsive design for mobile & desktop
+  
+User Flow:
+  1. Unauthenticated users see landing page
+  2. Click "Get Started" → Navigate to /signup
+  3. Click "Sign In" → Navigate to /login
+
+---
+
+PAGE 2: LOGIN PAGE (/login)
+─────────────────────────────────────
+Purpose: User authentication
+Component: frontend/src/pages/Login.tsx
+
+Input Fields:
+  • Username (text field, required)
+  • Password (password field, required, min 6 chars)
+
+Validation:
+  • Both fields required
+  • Username format check
+  • Password minimum length enforcement
+  • Real-time error display
+
+Actions:
+  • POST /api/auth/login with credentials
+  • On success: Auto-creates session, sets sessionId cookie
+  • Redirects to /dashboard
+  • On failure: Shows error toast
+  
+Backend Logic:
+  1. Validates input format
+  2. Retrieves user from storage
+  3. Compares password (plain text, upgrade recommended)
+  4. Creates session in Map (storage)
+  5. Returns user data + sets cookie
+  
+Frontend Effect:
+  • AuthContext updates with user data
+  • Protected routes become accessible
+
+---
+
+PAGE 3: SIGNUP PAGE (/signup)
+─────────────────────────────────────
+Purpose: New user registration
+Component: frontend/src/pages/Signup.tsx
+
+Input Fields:
+  • Full Name (text field, required)
+  • Email (email field, required, unique)
+  • Username (text field, required, unique)
+  • Phone Number (10 digits, required, unique, India-specific)
+  • PAN Number (India tax ID, required, unique)
+  • Password (password field, required, min 6 chars)
+  • Confirm Password (validation match)
+
+Validation:
+  • All fields required
+  • Email format check
+  • Phone: exactly 10 digits
+  • PAN: India PAN format validation
+  • Password: min 6 characters
+  • Passwords match confirmation
+  • Unique checks: username, email, phone, PAN
+
+Actions:
+  • POST /api/auth/signup with all fields
+  • Backend validates uniqueness
+  • Creates user in database
+  • Auto-creates session
+  • Redirects to /dashboard
+
+Backend Logic:
+  1. Validates all input fields
+  2. Checks uniqueness of username, email, phone, PAN
+  3. Returns error if duplicates exist
+  4. Creates user object with ID (UUID)
+  5. Stores user in database
+  6. Creates session and returns sessionId
+  
+Error Handling:
+  • "Username already exists" - username not unique
+  • "Email already registered" - email not unique
+  • "Phone already in use" - phone not unique
+  • "PAN already registered" - PAN not unique
+  • Validation errors for each field
+
+---
+
+PAGE 4: DASHBOARD (/dashboard) ★ MAIN PAGE
+─────────────────────────────────────
+Purpose: Main hub showing financial overview
+Component: frontend/src/pages/Dashboard.tsx
+Protected: Yes (authentication required)
+
+Sections & Components:
+
+A. SUMMARY CARDS (Top Section)
+  • Current Balance
+    - Shows total account balance
+    - Source: /api/user/summary → balance field
+    - Updated on mount and periodic refresh
+    
+  • This Month's Spending
+    - Expense total for current month
+    - Source: monthSpend from /api/user/summary
+    - Displayed with formatting
+    
+  • This Month's Income
+    - Income total for current month
+    - Source: monthIncome from /api/user/summary
+    
+  • Savings Rate
+    - Calculated as: (income - expense) / income * 100
+    - Shows percentage
+    - Source: savingsRate from /api/user/summary
+
+B. SPENDING TREND CHART
+  • 12-month historical data visualization
+  • Chart Type: Line chart with dual lines
+  • Lines:
+    - Income (green line)
+    - Expenses (red/orange line)
+  • X-Axis: Month labels (Jan, Feb, Mar, etc.)
+  • Y-Axis: Amount values
+  • Hover: Shows exact amounts
+  • Data Source: trend.labels[], trend.values[], trend.incomeValues[]
+
+C. ACTIVE GOALS (Widget)
+  • Shows top 3 active goals
+  • Components: Goal card with:
+    - Goal name
+    - Target amount
+    - Current progress
+    - Progress bar percentage
+    - Deadline (if set)
+  • Link to /goals for full list
+
+D. RECENT ALERTS
+  • Shows latest 5 alerts/notifications
+  • Alert types: budget, goal, prediction, transaction
+  • Severity levels: info, warning, error, success
+  • Each alert shows:
+    - Title and message
+    - Timestamp
+    - Read/unread status
+  • Link to /alerts for full list
+
+E. AI SPENDING PREDICTION
+  • Shows next month's predicted spending
+  • Source: nextMonthEstimate from /api/user/summary
+  • Uses linear regression on historical data
+  • Displays predicted amount in card format
+
+Quick Action Buttons:
+  • Upload Passbook → Opens PassbookUploadModal
+  • Add Goal → Navigate to /goals
+  • View Alerts → Navigate to /alerts
+  • Connect Bank → Navigate to /integrations
+
+Refresh Behavior:
+  • Polls /api/user/summary every 30 seconds
+  • Updates all Summary Cards
+  • Chart auto-refreshes
+  • TanStack Query handles optimistic updates
+
+Data Flow:
+  1. Component mounts
+  2. AuthContext checks session
+  3. TanStack Query fetches: /api/user/summary
+  4. Data parsed into component state
+  5. Components render with data
+  6. Refetch trigger every 30 seconds
+
+---
+
+PAGE 5: TRANSACTIONS (/transactions)
+─────────────────────────────────────
+Purpose: View and manage all transactions
+Component: frontend/src/pages/Transactions.tsx
+Protected: Yes
+
+Main Features:
+
+A. TRANSACTION TABLE
+  • Columns: Date | Description | Category | Amount | Type (Income/Expense)
+  • Rows: All user transactions sorted by date (newest first)
+  • Pagination: Shows 20 per page
+  • Click row: Opens CategoryModal to edit category
+
+B. FILTERS & SEARCH
+  • Filter by Category: Dropdown with all categories
+    - "All Categories" = no filter
+    - Changes display immediately
+    
+  • Search Box: Text search on description
+    - Filters transactions by description text
+    - Real-time matching
+    
+  • Combined: Both filters work together
+    - e.g., "Food" category + "coffee" search
+
+C. UPLOAD PASSBOOK SECTION
+  • Component: PassbookUploadModal
+  • Triggers: Button "Upload Passbook"
+  • Types: PDF or Image (JPG, PNG)
+  • Max Size: 10MB
+  • Process:
+    1. User selects file
+    2. POST /api/transactions/upload-passbook
+    3. Backend OCR extracts transactions
+    4. Shows import count in toast
+    5. Table refreshes automatically
+
+D. CATEGORY MODAL
+  • Action: Click on transaction row
+  • Modal: Edit Category dropdown
+  • Current category pre-selected
+  • PUT /api/transactions/:id to update
+  • Categories available:
+    - Food & Dining
+    - Transportation
+    - Shopping
+    - Entertainment
+    - Bills & Utilities
+    - Healthcare
+    - Education
+    - Travel
+    - Personal
+    - Income
+    - Other
+
+Data Source:
+  • GET /api/transactions (with filters)
+  • Filtered locally on category + search
+
+---
+
+PAGE 6: GOALS (/goals)
+─────────────────────────────────────
+Purpose: Create and track financial goals
+Component: frontend/src/pages/Goals.tsx
+Protected: Yes
+
+Features:
+
+A. CREATE GOAL FORM
+  Fields:
+    • Goal Name (text, required)
+    • Target Amount (number, required)
+    • Target Date (date picker, required)
+    • Category (dropdown):
+      - Emergency Fund
+      - Vacation
+      - Home
+      - Education
+      - Retirement
+      - Investment
+      - Other
+  
+  Action: POST /api/goals with data
+  On Success: Toast notification, form clears, list updates
+  Validation: All fields required
+
+B. GOALS LIST
+  Display Format: Cards or List
+  Each Goal Shows:
+    • Goal name and category
+    • Target amount and deadline
+    • Current progress amount
+    • Progress bar (current / target * 100)
+    • Percentage complete
+    • Time remaining (if deadline in future)
+    • Status: active/completed/cancelled
+    • Action buttons: Edit | Delete | Mark Complete
+
+C. GOAL ACTIONS
+  • View Details: Click goal to see full info
+  • Update Progress: Manually add progress amount
+    - POST /api/goals/:id/progress with amount
+    - Adds to currentAmount
+    - Recalculates percentage
+    
+  • Change Status: Dropdown
+    - active → completed/cancelled
+    - completed → active (to undo)
+    - PUT /api/goals/:id/status
+    
+  • Delete Goal: Confirmation dialog
+    - DELETE /api/goals/:id
+    - Removes from list
+
+Goal Progress Calculation:
+  • Progress Bar % = (currentAmount / targetAmount) * 100
+  • Bars filled proportionally
+  • Up to 100% for completed goals
+  
+  • When to complete automatically:
+    - If currentAmount >= targetAmount → Status → completed
+    - Display: "Goal completed! 🎉"
+
+Data Source:
+  • GET /api/goals
+  • Filtered by status (active/completed/cancelled)
+
+Multi-select View:
+  • Tab 1: Active Goals
+  • Tab 2: Completed Goals
+  • Tab 3: All Goals
+
+---
+
+PAGE 7: SPENDING ANALYSIS (/spending-analysis)
+─────────────────────────────────────
+Purpose: Deep dive into spending patterns
+Component: frontend/src/pages/SpendingAnalysis.tsx
+Protected: Yes
+
+Main Analysis Features:
+
+A. TIME PERIOD SELECTOR
+  • Default: Last 3 months
+  • Options: Last month, Last 3 months, Last 6 months, Last 12 months
+  • Selection updates all analysis below
+  • POST /api/analytics/spending-analysis with period
+
+B. SPENDING BY CATEGORY
+  • Breakdown table showing:
+    - Category name
+    - Total amount spent
+    - Number of transactions
+    - Percentage of total
+  • Pie/Donut chart visualization
+  • Each segment clickable for drill-down
+
+C. MONTHLY COMPARISON
+  • Line/Bar chart comparing months in period
+  • X-Axis: Month names
+  • Y-Axis: Amount values
+  • Shows trend line
+  • Hover: Exact amounts
+  • Color-coded: Income (green) vs Expense (red)
+
+D. STATISTICS & METRICS
+  • Average monthly expense
+    - Calculation: Total expenses / number of months
+  • Highest spending month
+    - MAX(monthly expenses)
+  • Lowest spending month
+    - MIN(monthly expenses)
+  • Spending variance (standard deviation)
+    - Measure of volatility
+
+E. AI-POWERED PREDICTIONS (Top Feature!)
+  • 1-Month Prediction: Expected spending next month
+  • 3-Month Projection: Spending trend next quarter
+  • Confidence Score: 0-100% (algorithm confidence)
+  
+  Prediction Logic:
+    1. Collects all historical transactions for user
+    2. Extracts amounts and dates
+    3. Calculates linear trend using regression
+    4. Projects forward for 1-3 months
+    5. Includes standard deviation for confidence
+    6. Returns: { prediction, confidence, range }
+  
+  Display:
+    • "Predicted next month spending: $1,245 (±$150)"
+    • "Confidence: 87%"
+    • Confidence bar visual
+
+F. PERSONALIZED SUGGESTIONS
+  • AI-generated recommendations:
+    • "You spent 40% more on food this month. Consider meal planning."
+    • "Entertainment category increased 20% YoY. Set a budget alert?"
+    • "Savings rate improved from 15% to 18%. Great progress!"
+    • "Bills increased $200. Check for subscription leaks."
+  • Suggestions appear in boxes below analysis
+  • Based on trends and category changes
+
+Data Flow:
+  1. User selects time period
+  2. Frontend fetches: GET /api/analytics/spending-analysis
+  3. Backend calculates all metrics
+  4. Returns: { categories[], monthlyData[], predictions, suggestions }
+  5. Charts render
+  6. Insights display
+
+---
+
+PAGE 8: MUTUAL FUNDS (/mutual-funds)
+─────────────────────────────────────
+Purpose: Personalized mutual fund recommendations
+Component: frontend/src/pages/MutualFunds.tsx
+Protected: Yes
+
+Recommendation Process:
+
+A. RISK PROFILE CALCULATION
+  Backend calculates user's risk tolerance:
+    • Monthly Income = SUM(income transactions current month)
+    • Monthly Expenses = SUM(expense transactions current month)
+    • Savings Rate = (Income - Expenses) / Income * 100
+    
+  Risk Assessment:
+    • High Savings Rate (>40%) → Can take higher risk
+    • Moderate Savings Rate (20-40%) → Moderate risk suitable
+    • Low Savings Rate (<20%) → Conservative approach needed
+
+B. FUND CATEGORIES (20+ Mutual Funds Available)
+
+LOW RISK (Conservative Investors):
+  • Liquid Funds: High liquidity, fixed income
+    - Expected Return: 5.5% annual
+    - Risk Level: Very Low
+    - Best For: Emergency corpus
+    - Examples: ICICI Liquid Fund, HDFC Cash Fund
+    
+  • Debt Funds: Bond-based, stable returns
+    - Expected Return: 5.5-6.5% annual
+    - Risk Level: Low
+    - Best For: Short-term goals
+    - Examples: ICICI Prudential Bond Fund
+
+MEDIUM RISK (Balanced Investors):
+  • Balanced Funds: Mix of equity & debt
+    - Expected Return: 10-12% annual
+    - Risk Level: Moderate
+    - Equity/Debt Ratio: 60/40 or 70/30
+    - Best For: Medium-term wealth building
+    
+  • Large-Cap Equity Funds: Blue-chip stocks
+    - Expected Return: 12-14% annual
+    - Risk Level: Moderate
+    - Best For: Long-term growth
+    - Examples: HDFC Top 100, ICICI Prudential Bluechip
+
+HIGH RISK (Aggressive Investors):
+  • Mid-Cap Equity Funds: Growing companies
+    - Expected Return: 14-16% annual
+    - Risk Level: High
+    - Volatility: Higher fluctuations
+    - Best For: Long-term (5+ years)
+    
+  • Focused Equity Funds: Concentrated holdings
+    - Expected Return: 14-18% annual
+    - Risk Level: Very High
+    - Best For: Aggressive investors (10+ years)
+
+C. FUND DATA DISPLAYED
+  For each recommended fund, show:
+    • Fund Name
+    • Category (Liquid, Debt, Balanced, Equity)
+    • Expected Annual Return (%)
+    • Expense Ratio (% of investment)
+    • Minimum Investment Amount
+    • Risk Level (Very Low to Very High)
+    • Fund House (ICICI, HDFC, Axis, etc.)
+    • 1-Year Returns (historical)
+    • 3-Year Returns (if available)
+    • 5-Year Returns (if available)
+    • Description/Pitch
+
+D. PERSONALIZED RECOMMENDATIONS
+  Front-end Filter Logic:
+    1. Fetch all funds from /api/mutual-funds/all
+    2. Filter by user's risk profile
+    3. Sort by expected return (high to low)
+    4. Top 5-8 recommendations displayed first
+    5. User can view others by category
+    
+  Matching Logic:
+    • High Risk Profile → Show high-return equity funds
+    • Balanced Profile → Mix of equity and debt
+    • Conservative → Liquid and debt funds only
+
+E. INTERACTIVE FEATURES
+  • Fund Details Modal: Click fund → See full details
+  • Compare Funds: Select 2-3 funds for side-by-side
+  • Categories Filter: View by fund type
+  • Sort Options: By return, risk, minimum investment
+  • Invest Button: Opens investment link (external)
+
+Fund Recommendation Logic (Backend):
+  function recommendMutualFunds(user):
+    income = calculateMonthlyIncome(user.transactions)
+    expenses = calculateMonthlyExpenses(user.transactions)
+    savingsRate = (income - expenses) / income * 100
+    
+    if (savingsRate > 40):
+      riskProfile = "HIGH"
+    else if (savingsRate > 20):
+      riskProfile = "MEDIUM"
+    else:
+      riskProfile = "LOW"
+    
+    funds = allFunds.filter(f => f.riskLevel >= riskProfile)
+    return funds.sortBy("expectedReturn").descending()
+
+---
+
+PAGE 9: ALERTS (/alerts)
+─────────────────────────────────────
+Purpose: Notification center for all alerts
+Component: frontend/src/pages/Alerts.tsx
+Protected: Yes
+
+Alert Types:
+
+1. BUDGET ALERTS
+   • Triggered when: Spending exceeds category budget
+   • Message: "You've exceeded your Food & Dining budget by $45"
+   • Severity: warning
+   • Auto-clear: After 30 days
+
+2. GOAL ALERTS
+   • Triggered when: Goal deadline approaches or achieved
+   • Message: "Emergency Fund goal achieved! 🎉"
+   • Message: "Vacation goal deadline in 7 days"
+   • Severity: info / success
+   • Auto-clear: After 60 days
+
+3. PREDICTION ALERTS
+   • Triggered when: Spending prediction shows increase
+   • Message: "Predicted spending next month: $2,100 (+$300 from average)"
+   • Severity: info
+   • Auto-clear: After 30 days
+
+4. TRANSACTION ALERTS
+   • Triggered when: Large transactions detected
+   • Message: "Large expense detected: $800 Shopping"
+   • Threshold: >$500 or >20% of average
+   • Severity: warning
+   • Auto-clear: After 14 days
+
+Alert Display Features:
+
+A. ALERT LIST
+  • Chronological order (newest first)
+  • Each alert shows:
+    - Icon (based on severity)
+    - Title & message text
+    - Timestamp (e.g., "2 hours ago")
+    - Read/Unread indicator
+    - Category badge
+
+B. FILTERING
+  • By Type: Budget, Goal, Prediction, Transaction
+  • By Severity: Info, Warning, Error, Success
+  • By Status: Read, Unread, All
+  • Date range: Today, This week, This month, All time
+
+C. ACTIONS
+  • Mark as Read: Click alert
+  • Delete: Trash icon
+  • Archive: Move to archive (not deleted)
+  • Mute Type: Turn off alerts of this type
+  • Snooze: Delay alert for 1 day
+
+D. STATISTICS
+  • Total active alerts count
+  • Unread count badge
+  • Distribution pie chart (by type)
+  • Alert frequency (alerts/day)
+
+Data Source:
+  • GET /api/alerts
+  • Mark read: PUT /api/alerts/:id/read
+  • Delete: DELETE /api/alerts/:id
+
+---
+
+PAGE 10: INTEGRATIONS (/integrations)
+─────────────────────────────────────
+Purpose: Connect external financial institutions
+Component: frontend/src/pages/Integrations.tsx
+Protected: Yes
+
+PLAID BANK CONNECTION:
+
+Setup Process:
+  1. User clicks "Connect Bank" button
+  2. Plaid SDK modal opens
+  3. User selects their bank (Bank of America, Chase, Wells Fargo, etc.)
+  4. User enters credentials in Plaid
+  5. Plaid validates connection to bank
+  6. Plaid returns access token to backend
+  
+Backend Plaid Flow (backend/plaid.ts):
+  1. Frontend sends: { plaidPublicToken }
+  2. Backend exchanges public token → access token
+  3. Stores access token securely
+  4. Calls: /accounts/get to fetch account list
+  5. Calls: /transactions/get to fetch last 90 days
+  6. Maps bank transactions to WealthPilot schema
+  7. Batch inserts into database
+  
+Supported Banks:
+  • 12,000+ financial institutions in US
+  • Top banks: Chase, BofA, Wells Fargo, Citi, US Bank, Capital One
+  • Online banks: Ally, Chime, Cash App, Venmo
+
+Transaction Import:
+  • Auto-imports last 90 days of transactions
+  • Scheduled sync: Every 24 hours (future)
+  • Manual sync button: Re-fetch latest transactions
+  • Conflict handling: Duplicates checked by amount + date
+  • Category mapping: Auto-categorizes based on MCC codes
+
+Displayed Integrations:
+  • Connection Status: Connected | Disconnected
+  • Last Sync: "2 hours ago" or "Never"
+  • Accounts Linked: List of linked bank accounts
+  • Transactions Imported: Total count
+  • Disconnect Button: Revoke access
+  • Reconnect Button: If expired
+
+Future Integrations (Prepared):
+  • Credit card APIs
+  • Investment account integration
+  • Cryptocurrency wallets
+  • PayPal / financial apps
+
+---
+
+PAGE 11: PROFILE (/profile)
+─────────────────────────────────────
+Purpose: User account settings and preferences
+Component: frontend/src/pages/Profile.tsx
+Protected: Yes
+
+Sections:
+
+A. ACCOUNT INFORMATION (Read-only)
+  • Username: Displayed, not editable
+  • Email: Current email shown
+  • Phone Number: Masked (last 4 digits visible)
+  • PAN Number: Masked (last 4 digits visible)
+  • Member Since: Account creation date
+  • All displayed in info cards
+
+B. EDIT PROFILE
+  • Button: "Edit Information"
+  • Editable Fields:
+    - Name (text)
+    - Email (with uniqueness check)
+    - Phone (with format validation)
+  • Form Validation: Same as signup
+  • PUT /api/user/profile to update
+  • Toast notification on success
+
+C. CHANGE PASSWORD
+  • Form Fields:
+    - Current Password (required, verified)
+    - New Password (min 6 chars, required)
+    - Confirm Password (must match)
+  • Validation:
+    - Current password must be correct
+    - New password ≠ current password
+    - Passwords must match
+  • POST /api/user/change-password
+  • Session persists after change
+
+D. SECURITY SETTINGS
+  • Two-Factor Authentication: Toggle (UI stub)
+    - When enabled: Secondary code required on login
+    - Via SMS or authenticator app option (future)
+  • Active Sessions: List current sessions
+    - Current device marked
+    - "Log out from all devices" button
+  • Login History: Last 5 logins shown
+    - Device type, location, time
+    - Suspicious login alerts (future)
+
+E. PREFERENCES
+  • Notification Settings:
+    - Email notifications toggle
+    - Alert frequency (real-time, daily digest, weekly)
+    - Alert types: Budget, Goal, Prediction (toggle each)
+  • Privacy Settings:
+    - Data sharing preferences
+    - Export data option
+  • Theme Preference: Light / Dark mode toggle
+
+F. DANGER ZONE
+  • Delete Account: Permanent deletion
+    - Confirmation dialog required
+    - "Type DELETE to confirm" text field
+    - DELETE /api/user/account
+    - Logs user out immediately
+    - Redirects to landing
+
+Data Flow:
+  • GET /api/user/profile on mount
+  • PUT /api/user/profile for updates
+  • PUT /api/user/change-password for password
+  • All changes persist in database
+
+================================================================================
+5. BACKEND SERVICES AND APIs
+================================================================================
+
+BACKEND SERVER SETUP (backend/index.ts):
+─────────────────────────────────────
+  • Framework: Express.js with TypeScript
+  • Port: 5000 (default, configurable)
+  • Middleware:
+    ✓ JSON parsing (express.json())
+    ✓ Logging (request/response)
+    ✓ CORS handling
+    ✓ Error handling middleware
+  • Session Management: In-memory Map (storage layer)
+
+---
+
+AUTHENTICATION SERVICE (backend/routes.ts)
+─────────────────────────────────────
+
+ENDPOINT 1: POST /api/auth/signup
+  Request Body:
+    {
+      "name": "John Doe",
+      "email": "john@example.com",
+      "username": "johndoe",
+      "password": "password123",
+      "phoneNumber": "9876543210",
+      "panNumber": "ABCDE1234F"
+    }
+  
+  Validation:
+    ✓ All fields required
+    ✓ Email format & uniqueness
+    ✓ Username uniqueness
+    ✓ Phone: exactly 10 digits
+    ✓ PAN format (alphanumeric 10 chars)
+    ✓ Password: min 6 characters
+  
+  Response (Success - 201):
+    {
+      "success": true,
+      "user": {
+        "id": "uuid-here",
+        "username": "johndoe",
+        "email": "john@example.com",
+        "name": "John Doe"
+      },
+      "sessionId": "session-token"
+    }
+  
+  Set-Cookie: sessionId=session-token; HttpOnly; Path=/
+  
+  Errors:
+    • 400: "Username already exists"
+    • 400: "Email already registered"
+    • 400: "Phone number already in use"
+    • 400: "PAN already registered"
+    • 400: Validation errors (each field)
+
+ENDPOINT 2: POST /api/auth/login
+  Request Body:
+    {
+      "username": "johndoe",
+      "password": "password123"
+    }
+  
+  Validation:
+    ✓ Both fields required
+    ✓ Format validation
+  
+  Backend Logic:
+    1. Find user by username
+    2. Verify password (plain text currently—SECURITY ISSUE)
+    3. Create session in Map
+    4. Generate sessionId
+    5. Return user data + set cookie
+  
+  Response (Success - 200):
+    {
+      "success": true,
+      "user": {
+        "id": "uuid-here",
+        "username": "johndoe",
+        "email": "john@example.com"
+      }
+    }
+  
+  Set-Cookie: sessionId=session-token
+  
+  Errors:
+    • 401: "Invalid username or password"
+
+ENDPOINT 3: POST /api/auth/logout
+  Request: No body needed
+  Authentication: Required (sessionId cookie)
+  
+  Backend Logic:
+    1. Extract sessionId from cookie
+    2. Delete from session Map
+    3. Clear cookie
+    4. Return success
+  
+  Response (200):
+    {
+      "success": true,
+      "message": "Logged out successfully"
+    }
+
+ENDPOINT 4: GET /api/auth/me
+  Request: No body
+  Authentication: Required (sessionId cookie)
+  Purpose: Check session validity & get current user
+  
+  Response (Success - 200):
+    {
+      "success": true,
+      "user": {
+        "id": "uuid-here",
+        "username": "johndoe",
+        "email": "john@example.com",
+        "name": "John Doe",
+        "phoneNumber": "9876543210",
+        "createdAt": "timestamp"
+      }
+    }
+  
+  Response (Not authenticated - 401):
+    {
+      "success": false,
+      "message": "Not authenticated"
+    }
+
+---
+
+USER & PROFILE ENDPOINTS (backend/routes.ts)
+─────────────────────────────────────
+
+ENDPOINT: GET /api/user/summary
+  Purpose: Get dashboard summary with calculations
+  Authentication: Required
+  
+  Response (200):
+    {
+      "balance": 15420.50,
+      "monthSpend": 2340.75,
+      "monthIncome": 5000.00,
+      "savingsRate": 53.2,
+      "nextMonthEstimate": 2100.00,
+      "trend": {
+        "labels": ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+        "values": [2100, 2340, 2150, 2890, 2450, 2300],
+        "incomeValues": [5000, 5000, 5500, 5000, 5500, 5000]
+      }
+    }
+  
+  Calculations Explanation:
+    • balance: SUM of all income - SUM of all expense transactions
+    • monthSpend: SUM(all expense transactions in current month)
+    • monthIncome: SUM(all income transactions in current month)
+    • savingsRate: ((monthIncome - monthSpend) / monthIncome) * 100
+      - Example: (5000 - 2340) / 5000 * 100 = 53.2%
+    • nextMonthEstimate: AI prediction using linear regression
+    • trend: 12-month historical data
+      - labels: Month names
+      - values: Monthly expenses
+      - incomeValues: Monthly income
+
+ENDPOINT: GET /api/user/profile
+  Purpose: Get user profile information
+  Authentication: Required
+  
+  Response (200):
+    {
+      "id": "uuid",
+      "username": "johndoe",
+      "email": "john@example.com",
+      "name": "John Doe",
+      "phoneNumber": "9876543210",
+      "panNumber": "ABCDE1234F",
+      "createdAt": "timestamp"
+    }
+
+ENDPOINT: PUT /api/user/profile
+  Purpose: Update user profile information
+  Authentication: Required
+  
+  Request Body:
+    {
+      "name": "John Doe",
+      "email": "john.new@example.com",
+      "phoneNumber": "9876543210"
+    }
+  
+  Validation:
+    • Email uniqueness if changed
+    • Phone format if changed
+    • Do not allow: username, PAN, password (separate endpoint)
+
+ENDPOINT: PUT /api/user/change-password
+  Purpose: Change user password
+  Authentication: Required
+  
+  Request Body:
+    {
+      "currentPassword": "oldpass123",
+      "newPassword": "newpass456"
+    }
+  
+  Validation:
+    • Current password must match stored password
+    • New password min 6 characters
+    • New ≠ current password
+
+ENDPOINT: DELETE /api/user/account
+  Purpose: Permanently delete user account
+  Authentication: Required
+  
+  Backend Logic:
+    1. Delete user from storage
+    2. Delete all user's transactions
+    3. Delete all user's goals
+    4. Delete all user's alerts
+    5. Clear session
+    6. Return 200
+  
+  Caution: Permanent, cannot be undone
+
+---
+
+TRANSACTION ENDPOINTS (backend/routes.ts)
+─────────────────────────────────────
+
+ENDPOINT: GET /api/transactions
+  Purpose: Fetch user's transactions with optional filters
+  Authentication: Required
+  
+  Query Parameters:
+    • ?category=Food (filter by category)
+    • ?search=coffee (search description)
+    • ?type=expense (filter by type: income/expense)
+    • ?month=2025-03 (filter by month)
+    • ?limit=50 &page=1 (pagination)
+  
+  Response (200):
+    {
+      "success": true,
+      "transactions": [
+        {
+          "id": "uuid",
+          "date": "2025-03-15",
+          "description": "Coffee at Starbucks",
+          "amount": 5.50,
+          "category": "Food & Dining",
+          "type": "expense",
+          "notes": ""
+        },
+        ...
+      ],
+      "total": 127,
+      "page": 1,
+      "limit": 20
+    }
+  
+  Backend Logic:
+    1. Get user's transactions from storage
+    2. Apply filters: category, search, type, month
+    3. Sort by date descending (newest first)
+    4. Return paginated results
+
+ENDPOINT: POST /api/transactions/upload-passbook
+  Purpose: Upload passbook PDF/image for OCR extraction
+  Authentication: Required
+  
+  Request: FormData with file
+    • file: PDF or image (JPG, PNG)
+    • maxSize: 10MB
+  
+  Response (201):
+    {
+      "success": true,
+      "imported": 47,
+      "failed": 2,
+      "message": "Imported 47 transactions, 2 failed"
+    }
+  
+  Backend Process:
+    1. Multer receives file
+    2. Calls ocr-service.extractTransactionsFromImage()
+    3. OCR extracts all text from passbook
+    4. Calls parseTransactions() to identify:
+       - Transaction date
+       - Amount (debit/credit)
+       - Description/merchant
+       - Balance (if available)
+    5. For each transaction:
+       - Try to categorize automatically
+       - Create Transaction object
+       - Insert into database
+    6. File deleted from disk
+    7. Return success count
+
+ENDPOINT: PUT /api/transactions/:id
+  Purpose: Update a transaction (mainly category)
+  Authentication: Required
+  
+  Request Body:
+    {
+      "category": "Transportation",
+      "description": "Uber to office",
+      "notes": "Commute"
+    }
+  
+  Response (200):
+    {
+      "success": true,
+      "transaction": { ...updated transaction }
+    }
+
+ENDPOINT: DELETE /api/transactions/:id
+  Purpose: Delete a transaction
+  Authentication: Required
+  
+  Response (200):
+    {
+      "success": true,
+      "message": "Transaction deleted"
+    }
+
+---
+
+GOAL ENDPOINTS (backend/routes.ts)
+─────────────────────────────────────
+
+ENDPOINT: POST /api/goals
+  Purpose: Create a new financial goal
+  Authentication: Required
+  
+  Request Body:
+    {
+      "name": "Emergency Fund",
+      "targetAmount": 10000,
+      "deadline": "2025-12-31",
+      "category": "Emergency Fund"
+    }
+  
+  Response (201):
+    {
+      "success": true,
+      "goal": {
+        "id": "uuid",
+        "name": "Emergency Fund",
+        "targetAmount": 10000.00,
+        "currentAmount": 0.00,
+        "deadline": "2025-12-31",
+        "category": "Emergency Fund",
+        "status": "active",
+        "createdAt": "timestamp",
+        "progress": 0
+      }
+    }
+  
+  Backend Logic:
+    1. Validate all fields
+    2. Create goal with status="active", currentAmount=0
+    3. Store in database with userId
+
+ENDPOINT: GET /api/goals
+  Purpose: Fetch all user's goals
+  Authentication: Required
+  
+  Query Parameters:
+    • ?status=active (filter by status)
+  
+  Response (200):
+    {
+      "success": true,
+      "goals": [
+        {
+          "id": "uuid",
+          "name": "Vacation",
+          "targetAmount": 5000,
+          "currentAmount": 1250,
+          "deadline": "2025-08-15",
+          "status": "active",
+          "progress": 25
+        },
+        ...
+      ]
+    }
+
+ENDPOINT: PUT /api/goals/:id
+  Purpose: Update goal details
+  Authentication: Required
+  
+  Request Body:
+    {
+      "name": "Emergency Fund Expanded",
+      "targetAmount": 15000,
+      "deadline": "2026-12-31"
+    }
+  
+  Response (200): Updated goal
+
+ENDPOINT: PUT /api/goals/:id/progress
+  Purpose: Add progress to a goal
+  Authentication: Required
+  
+  Request Body:
+    {
+      "amount": 500
+    }
+  
+  Backend Logic:
+    1. Find goal
+    2. Add amount to currentAmount
+    3. Recalculate progress percentage
+    4. If currentAmount >= targetAmount:
+       - Auto-set status to "completed"
+       - Create success alert
+    5. Return updated goal
+
+ENDPOINT: PUT /api/goals/:id/status
+  Purpose: Change goal status
+  Authentication: Required
+  
+  Request Body:
+    {
+      "status": "completed" // or "cancelled"
+    }
+  
+  Backend Logic:
+    1. Update goal status
+    2. If status="completed":
+       - Create goal achievement alert
+    3. If status="cancelled":
+       - Create cancellation log (future)
+
+ENDPOINT: DELETE /api/goals/:id
+  Purpose: Delete a goal
+  Authentication: Required
+  
+  Response (200):
+    {
+      "success": true,
+      "message": "Goal deleted"
+    }
+
+---
+
+ALERT ENDPOINTS (backend/routes.ts)
+─────────────────────────────────────
+
+ENDPOINT: GET /api/alerts
+  Purpose: Fetch all user's alerts
+  Authentication: Required
+  
+  Query Parameters:
+    • ?type=budget (filter by type)
+    • ?severity=warning (filter by severity)
+    • ?unread=true (show only unread)
+  
+  Response (200):
+    {
+      "success": true,
+      "alerts": [
+        {
+          "id": "uuid",
+          "type": "budget",
+          "title": "Budget Alert",
+          "message": "Exceeded Food & Dining budget",
+          "severity": "warning",
+          "isRead": false,
+          "createdAt": "timestamp"
+        },
+        ...
+      ],
+      "unreadCount": 5
+    }
+
+ENDPOINT: PUT /api/alerts/:id/read
+  Purpose: Mark alert as read
+  Authentication: Required
+  
+  Response (200):
+    {
+      "success": true,
+      "alert": { ...updated alert with isRead=true }
+    }
+
+ENDPOINT: DELETE /api/alerts/:id
+  Purpose: Delete an alert
+  Authentication: Required
+  
+  Response (200):
+    {
+      "success": true
+    }
+
+---
+
+ANALYTICS ENDPOINTS (backend/routes.ts)
+─────────────────────────────────────
+
+ENDPOINT: GET /api/analytics/spending-analysis
+  Purpose: Deep spending analysis with predictions
+  Authentication: Required
+  
+  Query Parameters:
+    • ?period=3 (months to analyze, default 3)
+  
+  Response (200):
+    {
+      "success": true,
+      "analysis": {
+        "period": "Last 3 months",
+        "categories": [
+          {
+            "name": "Food & Dining",
+            "total": 450.75,
+            "count": 18,
+            "percentage": 22.5
+          },
+          ...
+        ],
+        "monthlyData": [
+          {
+            "month": "January",
+            "income": 5000,
+            "expense": 2100,
+            "savings": 2900
+          },
+          ...
+        ],
+        "statistics": {
+          "averageMonthly": 2229.33,
+          "highestMonth": 2890,
+          "lowestMonth": 2100,
+          "variance": 324.15
+        },
+        "predictions": {
+          "nextMonth": 2150,
+          "nextQuarter": [2150, 2200, 2180],
+          "confidence": 87
+        },
+        "suggestions": [
+          "You spent 40% more on food this month. Consider meal planning.",
+          "Entertainment increased 20%. Set a budget alert?",
+          ...
+        ]
+      }
+    }
+  
+  Calculation Details:
+  
+  Step 1: Collect Transactions
+    • Filter transactions for period (last N months)
+    • Separate by category and type (income/expense)
+  
+  Step 2: Category Analysis
+    For each category:
+      • Sum all amounts for category
+      • Count transactions in category
+      • Calculate percentage = (category_total / total_expense) * 100
+      • Store category stats
+  
+  Step 3: Monthly Breakdown
+    For each month in period:
+      • Income: SUM(income transactions for month)
+      • Expense: SUM(expense transactions for month)
+      • Savings: income - expense
+      • Store monthly data
+  
+  Step 4: Statistics Calculation
+    • Average Monthly: SUM(all monthly expenses) / number of months
+      Example: (2100 + 2340 + 2150) / 3 = 2196.67
+    
+    • Highest Month: MAX(monthly expenses)
+    
+    • Lowest Month: MIN(monthly expenses)
+    
+    • Variance: Calculate standard deviation of monthly expenses
+      Formula: sqrt(SUM((value - mean)^2) / count)
+  
+  Step 5: AI Predictions
+    Linear Regression Algorithm:
+      1. Create arrays: X (month numbers: 0, 1, 2) Y (expenses)
+      2. Calculate slope: m = N*Σ(xy) - Σx*Σy / N*Σ(x²) - (Σx)²
+      3. Calculate intercept: b = (Σy - m*Σx) / N
+      4. Trend line: y = mx + b
+      5. Project forward for next 1-3 months
+      6. Calculate R² for confidence score
+      7. Return: { prediction, range, confidence }
+  
+  Step 6: AI Suggestions
+    Rule-based suggestions:
+      IF current_month_food > average_food * 1.4:
+        → "You spent 40% more on food..."
+      IF month_over_month_change > 20%:
+        → "Entertainment increased 20%..."
+      IF savings_rate_improving:
+        → "Savings rate improved..."
+
+---
+
+MUTUAL FUNDS ENDPOINTS (backend/mutual-funds-service.ts)
+─────────────────────────────────────
+
+ENDPOINT: GET /api/mutual-funds/all
+  Purpose: Fetch all available mutual fund recommendations
+  Authentication: Not required (but commonly used by logged-in users)
+  
+  Response (200):
+    {
+      "success": true,
+      "funds": [
+        {
+          "id": "fund-1",
+          "name": "HDFC Liquid Fund",
+          "category": "Liquid",
+          "riskLevel": "Very Low",
+          "expectedReturn": 5.5,
+          "expenseRatio": 0.35,
+          "minimumInvestment": 1000,
+          "nav": 1098.50,
+          "aum": 50000000000,
+          "fundHouse": "HDFC",
+          "lastUpdated": "timestamp",
+          "ratings": {
+            "oneYear": 5.2,
+            "threeYear": 5.4,
+            "fiveYear": 5.6
+          },
+          "description": "Low-risk liquid fund for emergency savings..."
+        },
+        ...
+      ]
+    }
+
+ENDPOINT: GET /api/mutual-funds/recommendations
+  Purpose: Get personalized fund recommendations
+  Authentication: Required
+  
+  Response (200):
+    {
+      "success": true,
+      "recommendations": {
+        "riskProfile": "MEDIUM",
+        "recommendedFunds": [
+          // Top 5-8 funds matching risk profile
+        ],
+        "rationale": "Based on your 32% savings rate, balanced approach recommended..."
+      }
+    }
+  
+  Backend Logic:
+    1. Calculate user metrics:
+       • monthlyIncome = SUM(income transactions current month)
+       • monthlyExpense = SUM(expense transactions current month)
+       • savingsRate = (income - expense) / income * 100
+    
+    2. Determine risk profile:
+       IF savingsRate > 40%:
+         → riskProfile = "HIGH"
+       ELSE IF savingsRate > 20%:
+         → riskProfile = "MEDIUM"
+       ELSE:
+         → riskProfile = "LOW"
+    
+    3. Filter funds:
+       recommendedFunds = allFunds.filter(f => f.riskLevel >= riskProfile)
+    
+    4. Sort by expected return:
+       recommendedFunds.sortBy("expectedReturn").descending()
+    
+    5. Return top 5-8 and full fund list
+
+---
+
+OCR SERVICE (backend/ocr-service.ts)
+─────────────────────────────────────
+
+Function: extractTransactionsFromImage(filePath: string)
+Purpose: Extract transactions from bank passbook using OCR
+  
+Process:
+  1. Detect file type (PDF vs image)
+  
+  2. If PDF:
+     a. Use pdfjs-dist to read PDF
+     b. For each page:
+        - Extract text with layout preservation
+        - Convert page to image (pdf2pic)
+        - Run OCR on image
+     c. Combine text from all pages
+  
+  3. If Image:
+     a. Read image file (JPG, PNG)
+     b. Preprocess with Sharp:
+        - Convert to grayscale
+        - Normalize contrast
+        - Sharpen edges
+        - Deskew if needed
+     c. Run Tesseract.js OCR
+     d. Extract raw text
+  
+  4. Output:
+     ocredText = all extracted text from document
+
+Function: parseTransactions(text: string): Transaction[]
+Purpose: Parse OCR text into structured transaction data
+  
+Algorithm:
+  1. Split text into lines
+  
+  2. For each line:
+     a. Try to identify date pattern (DD/MM/YYYY or MM/DD/YYYY)
+     b. Look for amount patterns (currency symbols, numbers with decimals)
+     c. Identify transaction type (debit/credit or "Dr"/"Cr" keywords)
+     d. Extract description (remaining text after date/amount)
+  
+  3. For each potential transaction:
+     a. Validate date format
+     b. Validate amount is numeric
+     c. Create Transaction object:
+        {
+          date: Date,
+          description: string,
+          amount: number,
+          type: 'income' | 'expense',
+          category: 'Other' (default, can be auto-categorized)
+        }
+  
+  4. Return array of transactions
+
+Function: categorizeTransaction(description: string): string
+Purpose: Auto-categorize transaction based on merchant/description
+  
+Keyword Matching:
+  • "food", "restaurant", "cafe", "pizza" → "Food & Dining"
+  • "uber", "taxi", "bus", "metro" → "Transportation"
+  • "amazon", "mall", "store", "shop" → "Shopping"
+  • "movie", "concert", "game", "ticket" → "Entertainment"
+  • "electric", "water", "gas", "phone" → "Bills & Utilities"
+  • "doctor", "medicine", "hospital" → "Healthcare"
+  • "tuition", "school", "book" → "Education"
+  • "flight", "hotel", "resort" → "Travel"
+  • Salary, bonus, dividend keywords → "Income"
+  • Default: "Other"
+
+Example Passbook Parsing:
+```
+Input OCR Text:
+"Date        Description           Debit      Credit
+15/03/2025   Starbucks Coffee      5.50
+15/03/2025   Salary Deposit                  5000.00
+16/03/2025   Metro Card Recharge   25.00"
+
+Parsed Output:
+[
+  {
+    date: 2025-03-15,
+    description: "Starbucks Coffee",
+    amount: 5.50,
+    type: "expense",
+    category: "Food & Dining"
+  },
+  {
+    date: 2025-03-15,
+    description: "Salary Deposit",
+    amount: 5000.00,
+    type: "income",
+    category: "Income"
+  },
+  {
+    date: 2025-03-16,
+    description: "Metro Card Recharge",
+    amount: 25.00,
+    type: "expense",
+    category: "Transportation"
+  }
+]
+```
+
+---
+
+PLAID SERVICE (backend/plaid.ts)
+─────────────────────────────────────
+
+Setup Requirements:
+  • PLAID_CLIENT_ID (API key)
+  • PLAID_SECRET (API secret)
+  • PLAID_ENV (sandbox | production)
+
+Function: exchangePublicToken(publicToken: string)
+Purpose: Exchange Plaid's public token for access token
+  
+Process:
+  1. Frontend calls: POST /api/plaid/exchange-token
+  2. Backend makes Plaid API call:
+     POST https://sandbox.plaid.com/item/public_token/exchange
+     {
+       "client_id": PLAID_CLIENT_ID,
+       "secret": PLAID_SECRET,
+       "public_token": publicToken
+     }
+  3. Plaid returns: { access_token, item_id }
+  4. Backend stores access token securely
+  5. Return success to frontend
+
+Function: fetchBankAccounts(accessToken: string)
+Purpose: Get list of linked bank accounts
+  
+Plaid API Call:
+  POST https://sandbox.plaid.com/accounts/get
+  {
+    "client_id": PLAID_CLIENT_ID,
+    "secret": PLAID_SECRET,
+    "access_token": accessToken
+  }
+
+Response Format:
+  {
+    "accounts": [
+      {
+        "account_id": "acc_123",
+        "name": "Checking",
+        "mask": "1234",
+        "type": "depository",
+        "subtype": "checking",
+        "balances": {
+          "available": 1000.00,
+          "current": 1000.00,
+          "limit": null,
+          "iso_currency_code": "USD"
+        }
+      }
+    ]
+  }
+
+Function: fetchTransactions(accessToken: string, days: number = 90)
+Purpose: Fetch recent transactions from bank (default 90 days)
+  
+Plaid API Call:
+  POST https://sandbox.plaid.com/transactions/get
+  {
+    "client_id": PLAID_CLIENT_ID,
+    "secret": PLAID_SECRET,
+    "access_token": accessToken,
+    "start_date": startDate (90 days ago),
+    "end_date": today,
+    "options": {
+      "include_personal_finance_category": true
+    }
+  }
+
+Response Format (per transaction):
+  {
+    "transaction_id": "tx_123",
+    "account_id": "acc_123",
+    "amount": 25.00,
+    "date": "2025-03-15",
+    "name": "Starbucks",
+    "merchant_name": "Starbucks Coffee",
+    "payment_channel": "in store",
+    "authorized_date": "2025-03-15",
+    "pending": false,
+    "personal_finance_category": {
+      "primary": "FOOD_AND_DRINK",
+      "detailed": "COFFEE_SHOPS"
+    }
+  }
+
+Mapping to WealthPilot Schema:
+  Plaid Transaction → WealthPilot Transaction:
+    • amount → amount (positive)
+    • date → date
+    • name or merchant_name → description
+    • personal_finance_category.primary → category
+    • amount < 0 → expense (type: "expense")
+    • amount > 0 → income (type: "income")
+
+Duplicate Prevention:
+  • Store Plaid transaction_id
+  • Check if transaction_id already exists
+  • Only import new transactions
+
+Auto-Import Schedule (Future):
+  • Sync every 24 hours
+  • Manual refresh button available
+  • Show "Last synced: 2 hours ago"
+
+---
+
+NOTIFICATION SERVICE (backend/notification-service.ts)
+─────────────────────────────────────
+
+Current Status: Empty stub (placeholder for future)
+
+Future Implementation:
+  • Email notifications for alerts
+  • SMS notifications for budget warnings
+  • Push notifications (mobile app)
+  • Scheduled notification delivery
+  • Notification preference engine
+
+================================================================================
+6. DATABASE SCHEMA AND DATA MODELS
+================================================================================
+
+DATA PERSISTENCE LAYERS:
+─────────────────────────────────────
+
+Layer 1: Storage Interface (backend/storage.ts)
+  • Abstract interface for data storage
+  • Allows swapping implementations
+  • In-memory implementation (development)
+  • MongoDB implementation (production)
+  • PostgreSQL-ready (Drizzle ORM configured)
+
+Layer 2: In-Memory Storage (Default)
+  • Data stored in JavaScript Maps
+  • No persistence across server restarts
+  • Fast for development
+  • Used for: users, transactions, goals, alerts
+
+Layer 3: MongoDB (Optional)
+  • Requires: MONGODB_URI environment variable
+  • Collections: users, transactions, goals, alerts, uploads
+  • Used for: file uploads, scalable persistence
+  • Implementation: backend/storage-mongodb.ts
+
+Layer 4: PostgreSQL (Prepared)
+  • Configuration: drizzle.config.ts
+  • Not currently active
+  • Tables pre-defined using Drizzle ORM
+  • Ready for migration: npm run db:migrate
+
+---
+
+SHARED SCHEMA (shared/schema.ts)
+─────────────────────────────────────
+
+All data models defined with Zod for validation and TypeScript types.
+
+MODEL 1: USER
+```
+Interface:
+  id: string (UUID, primary key)
+  username: string (unique, 3-20 chars)
+  password: string (stored plain text—SECURITY ISSUE)
+  email: string (unique, valid email format)
+  name: string (user's full name)
+  phoneNumber: string (unique, 10 digits)
+  panNumber: string (unique, India PAN format: 10 alphanumeric)
+  createdAt: Date (account creation timestamp)
+
+Database Storage:
+  In-memory: Map<string, User>
+  MongoDB: Collection "users"
+    {
+      _id: ObjectId,
+      username: {type: String, unique: true},
+      password: String,
+      email: {type: String, unique: true},
+      name: String,
+      phoneNumber: {type: String, unique: true},
+      panNumber: {type: String, unique: true},
+      createdAt: Date
+    }
+
+Zod Schema: UserSchema
+  Validation rules apply on:
+    • signup: All fields required and validated
+    • profile update: Email/phone uniqueness checked
+```
+
+MODEL 2: TRANSACTION
+```
+Interface:
+  id: string (UUID, primary key)
+  userId: string (foreign key → User)
+  date: Date (transaction date)
+  description: string (merchant/transaction detail)
+  amount: number (transaction amount, 2 decimals)
+  category: string (from predefined list)
+  type: 'income' | 'expense' (transaction type)
+  notes: string (optional user notes)
+  createdAt: Date (when added to system)
+
+Categories Available (11):
+  1. Food & Dining
+  2. Transportation
+  3. Shopping
+  4. Entertainment
+  5. Bills & Utilities
+  6. Healthcare
+  7. Education
+  8. Travel
+  9. Personal
+  10. Income
+  11. Other
+
+Database Storage:
+  In-memory: Map<string, Transaction[]>
+  MongoDB: Collection "transactions"
+    {
+      _id: ObjectId,
+      userId: ObjectId (reference to users),
+      date: Date,
+      description: String,
+      amount: Decimal128 (precise decimal for money),
+      category: String,
+      type: String (enum: ['income', 'expense']),
+      notes: String,
+      createdAt: Date,
+      index: {userId, date}
+    }
+
+Common Queries:
+  • Get all transactions for user: WHERE userId = X ORDER BY date DESC
+  • Sum by month: GROUP BY MONTH(date) SUM(amount) WHERE type='expense'
+  • Filter by category: WHERE category = 'Food & Dining' AND userId = X
+```
+
+MODEL 3: GOAL
+```
+Interface:
+  id: string (UUID)
+  userId: string (foreign key)
+  name: string (goal name)
+  targetAmount: number (goal target in currency)
+  currentAmount: number (current progress)
+  deadline: Date (target completion date, optional)
+  category: string (predefined category)
+  status: 'active' | 'completed' | 'cancelled'
+  createdAt: Date
+
+Goal Categories (7):
+  1. Emergency Fund
+  2. Vacation
+  3. Home
+  4. Education
+  5. Retirement
+  6. Investment
+  7. Other
+
+Database Storage:
+  In-memory: Map<string, Goal[]>
+  MongoDB: Collection "goals"
+    {
+      _id: ObjectId,
+      userId: ObjectId,
+      name: String,
+      targetAmount: Decimal128,
+      currentAmount: Decimal128,
+      deadline: Date,
+      category: String,
+      status: {type: String, enum: ['active', 'completed', 'cancelled']},
+      createdAt: Date,
+      index: {userId}
+    }
+
+Progress Calculation:
+  progress % = (currentAmount / targetAmount) * 100
+  Example: $1250 saved of $5000 goal = 25%
+
+Status Transitions:
+  • active → completed: Auto when currentAmount >= targetAmount
+  • active → cancelled: Manual user action
+  • completed → active: Can revert completion
+  • Any status can transition to any other (flexible)
+```
+
+MODEL 4: ALERT
+```
+Interface:
+  id: string (UUID)
+  userId: string (foreign key)
+  type: 'budget' | 'goal' | 'prediction' | 'transaction'
+  title: string (alert title for UI)
+  message: string (alert message/details)
+  severity: 'info' | 'warning' | 'error' | 'success'
+  isRead: boolean (read status)
+  createdAt: Date
+
+Alert Types & Triggers:
+
+A. BUDGET ALERTS (type: 'budget')
+   Triggered: Spending in category exceeds budget
+   Message: "You've exceeded your {category} budget by ${amount}"
+   Severity: warning
+   Example: "You've exceeded your Food & Dining budget by $45"
+
+B. GOAL ALERTS (type: 'goal')
+   Triggered: Goal achieved or deadline approaching
+   Message: "{Goal} achieved! 🎉" OR "{Goal} deadline in 7 days"
+   Severity: success (achieved) / info (approaching)
+   Auto-clear: 60 days
+
+C. PREDICTION ALERTS (type: 'prediction')
+   Triggered: Spending prediction shows significant change
+   Message: "Predicted next month spending: ${amount} (+${change})"
+   Severity: info
+   Example: "Predicted spending: $2100 (+$300 from average)"
+
+D. TRANSACTION ALERTS (type: 'transaction')
+   Triggered: Large transaction detected
+   Threshold: >$500 OR >20% of average monthly spending
+   Message: "Large expense detected: ${amount} {category}"
+   Severity: warning
+
+Database Storage:
+  In-memory: Map<string, Alert[]>
+  MongoDB: Collection "alerts"
+    {
+      _id: ObjectId,
+      userId: ObjectId,
+      type: {type: String, enum: ['budget', 'goal', 'prediction', 'transaction']},
+      title: String,
+      message: String,
+      severity: {type: String, enum: ['info', 'warning', 'error', 'success']},
+      isRead: Boolean,
+      createdAt: Date,
+      index: {userId, createdAt, isRead}
+    }
+
+Querying:
+  • Get unread alerts: WHERE userId = X AND isRead = false
+  • Get alerts by type: WHERE type = 'budget' AND userId = X
+  • Clear old alerts: DELETE WHERE createdAt < (today - 30 days)
+```
+
+MODEL 5: UPLOAD (MongoDB only)
+```
+Interface:
+  userId: string (foreign key)
+  filename: string (original filename)
+  mimetype: string (file type: application/pdf, image/jpeg)
+  size: number (file size in bytes)
+  data: Buffer (binary file contents)
+  status: 'processing' | 'processed' | 'failed'
+  extractedTransactions: number (total lines extracted)
+  importedTransactions: number (successfully imported)
+  error: string (error message if failed)
+  processedAt: Date (when OCR completed)
+  createdAt: Date (when uploaded)
+
+Database Storage:
+  MongoDB: Collection "uploads"
+    {
+      _id: ObjectId,
+      userId: ObjectId,
+      filename: String,
+      mimetype: String,
+      size: Number,
+      data: BinData,
+      status: {type: String, enum: ['processing', 'processed', 'failed']},
+      extractedTransactions: Number,
+      importedTransactions: Number,
+      error: String,
+      processedAt: Date,
+      createdAt: Date,
+      index: {userId}
+    }
+
+Upload Flow:
+  1. User selects file → POST /api/transactions/upload-passbook
+  2. Multer saves temporarily
+  3. Create Upload doc with status: 'processing'
+  4. Call OCR service
+  5. Parse transactions
+  6. Insert to transactions collection + update currentAmount
+  7. Update Upload doc with:
+     - status: 'processed'
+     - extractedTransactions: total OCR lines
+     - importedTransactions: successfully inserted
+     - processedAt: timestamp
+  8. Delete temporary file
+  9. Return imported count to user
+```
+
+---
+
+RELATIONSHIPS & FOREIGN KEYS:
+─────────────────────────────────────
+
+User → Transactions (1 to Many)
+  • One user has many transactions
+  • userId in Each transaction → User.id
+  • Cascade delete: Delete user → All user's transactions deleted
+
+User → Goals (1 to Many)
+  • One user has many goals
+  • userId in each goal → User.id
+  • Cascade delete: Delete user → All user's goals deleted
+
+User → Alerts (1 to Many)
+  • One user has many alerts
+  • userId in each alert → User.id
+  • Cascade delete: Delete user → All user's alerts deleted
+
+User → Uploads (1 to Many, MongoDB)
+  • One user uploads many files
+  • userId in each upload → User.id
+  • Cascade delete: Delete user → All uploads deleted
+
+---
+
+CALCULATED FIELDS (NOT STORED):
+─────────────────────────────────────
+
+In Goal:
+  • progress: Calculated as (currentAmount / targetAmount) * 100
+  • daysRemaining: Calculated as (deadline - today).days
+  • isOverdue: deadline < today
+
+In Dashboard Summary:
+  • balance: SUM(all income) - SUM(all expense)
+  • monthSpend: SUM(expense WHERE month = current)
+  • monthIncome: SUM(income WHERE month = current)
+  • savingsRate: (monthIncome - monthSpend) / monthIncome * 100
+  • nextMonthEstimate: Calculated via AI prediction
+
+In Spending Analysis:
+  • categoryPercentage: (categoryTotal / totalExpense) * 100
+  • averageMonthly: SUM(monthly expenses) / months
+  • variance: Standard deviation of monthly expenses
+  • predictions: Linear regression forecast
+
+================================================================================
+7. KEY CALCULATIONS AND BUSINESS LOGIC
+================================================================================
+
+CALCULATION 1: BALANCE
+─────────────────────────────────────
+Formula:
+  balance = SUM(all income transactions) - SUM(all expense transactions)
+
+Example:
+  Income transactions:    Salary $5000, Bonus $1000, Interest $50 = $6050
+  Expense transactions:   Food $500, Travel $300, Shopping $200 = $1000
+  Balance = $6050 - $1000 = $5050
+
+Used in:
+  • Dashboard summary card
+  • User profile overview
+  • Spending analysis base
+
+---
+
+CALCULATION 2: MONTHLY SPEND
+─────────────────────────────────────
+Formula:
+  monthSpend = SUM(all expense transactions WHERE MONTH = current month)
+
+Example (March 2025):
+  Transactions:
+    • 05-Mar: Food $45
+    • 10-Mar: Transport $30
+    • 15-Mar: Shopping $200
+    • 20-Mar: Bills $150
+  monthSpend = $45 + $30 + $200 + $150 = $425
+
+Used in:
+  • Dashboard summary
+  • Spending analysis
+  • Budget alerts
+
+---
+
+CALCULATION 3: MONTHLY INCOME
+─────────────────────────────────────
+Formula:
+  monthIncome = SUM(all income transactions WHERE MONTH = current month)
+
+Example (March 2025):
+  Transactions:
+    • 01-Mar: Salary $5000
+    • 10-Mar: Freelance $500
+    • 15-Mar: Bonus $1000
+  monthIncome = $5000 + $500 + $1000 = $6500
+
+Used in:
+  • Dashboard savings rate calculation
+  • Mutual fund risk assessment
+  • Financial health indicators
+
+---
+
+CALCULATION 4: SAVINGS RATE
+─────────────────────────────────────
+Formula:
+  savingsRate = ((monthIncome - monthSpend) / monthIncome) * 100
+
+Example:
+  monthIncome = $5000
+  monthSpend = $1500
+  savingsRate = ((5000 - 1500) / 5000) * 100 = 70%
+
+Interpretation:
+  • > 50%: Excellent saver (can take high investment risk)
+  • 30-50%: Good saver (balanced investment approach)
+  • 10-30%: Moderate saver (conservative approach)
+  • < 10%: Low saver (should focus on budgeting)
+
+Used in:
+  • Dashboard display
+  • Mutual fund risk recommendations
+  • Financial health scoring
+
+---
+
+CALCULATION 5: GOAL PROGRESS
+─────────────────────────────────────
+Formula:
+  progressPercentage = (currentAmount / targetAmount) * 100
+
+Example:
+  Goal: Emergency Fund
+  targetAmount: $10,000
+  currentAmount: $3,500
+  progressPercentage = (3500 / 10000) * 100 = 35%
+
+Status Updates:
+  IF progressPercentage >= 100:
+    → Auto-update status to "completed"
+    → Create success alert
+    → Display: "Goal completed! 🎉"
+
+Used in:
+  • Goal progress bars
+  • Goal detail display
+  • Dashboard widget
+
+---
+
+CALCULATION 6: DAYS REMAINING (Goal)
+─────────────────────────────────────
+Formula:
+  daysRemaining = (deadline - today).days
+
+Example:
+  deadline: 2025-12-31
+  today: 2025-03-22
+  daysRemaining = 284 days
+
+Status Indicators:
+  • > 90 days: Green ("plenty of time")
+  • 30-90 days: Yellow ("approaching deadline")
+  • 0-30 days: Orange ("urgent")
+  • < 0 days: Red ("overdue!")
+
+Used in:
+  • Goal cards
+  • Deadline alerts
+  • Time remaining display
+
+---
+
+CALCULATION 7: CATEGORY BREAKDOWN (Spending Analysis)
+─────────────────────────────────────
+Formula (per category):
+  categoryTotal = SUM(transactions WHERE category = X AND type = 'expense')
+  categoryPercentage = (categoryTotal / totalExpense) * 100
+
+Example (3-month analysis):
+  Total 3-month expense: $6,750
+  Food & Dining transactions sum: $1,800
+  categoryPercentage = (1800 / 6750) * 100 = 26.7%
+
+Calculation for All Categories:
+  Total = $6,750
+  Food: $1,800 (26.7%)
+  Transportation: $900 (13.3%)
+  Shopping: $1,500 (22.2%)
+  Entertainment: $600 (8.9%)
+  Bills: $900 (13.3%)
+  Healthcare: $300 (4.4%)
+  Other: $750 (11.1%)
+  Total: 100%
+
+Used in:
+  • Pie/Donut charts
+  • Category breakdown tables
+  • Budget recommendations
+
+---
+
+CALCULATION 8: AVERAGE MONTHLY SPENDING
+─────────────────────────────────────
+Formula:
+  averageMonthly = SUM(monthly totals) / number of months
+
+Example (3-month analysis):
+  Month 1 expense: $2,100
+  Month 2 expense: $2,340
+  Month 3 expense: $2,150
+  averageMonthly = (2100 + 2340 + 2150) / 3 = $2,196.67
+
+Used in:
+  • Spending analysis statistics
+  • Budget planning
+  • Prediction baselines
+  • Transaction alerts (large transaction = > 20% of average)
+
+---
+
+CALCULATION 9: VARIANCE / STANDARD DEVIATION
+─────────────────────────────────────
+Formula:
+  variance = SUM((monthlyValue - mean)²) / n
+  stdDev = √variance
+
+Example (3-month spending):
+  Values: [2100, 2340, 2150]
+  Mean: 2196.67
+  
+  Deviations:
+    (2100 - 2196.67)² = 9344.44
+    (2340 - 2196.67)² = 20544.44
+    (2150 - 2196.67)² = 2177.77
+  
+  Variance = (9344.44 + 20544.44 + 2177.77) / 3 = 10688.88
+  Std Dev = √10688.88 = 103.38
+
+Interpretation:
+  • Low std dev: Consistent spending habits
+  • High std dev: Volatile/irregular spending
+  • Used to estimate prediction confidence
+
+---
+
+CALCULATION 10: AI SPENDING PREDICTION (Linear Regression)
+─────────────────────────────────────
+Algorithm:
+  1. Collect historical data points
+  2. Calculate linear trend line
+  3. Project forward
+
+Example (12-month data):
+  Months: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
+  Spending: 2100, 2150, 2130, 2200, 2180, 2250, 2280, 2300, 2350, 2380, 2400, 2420
+
+Step 1: Calculate mean
+  X mean = (1+2+...+12) / 12 = 6.5
+  Y mean = (2100+2150+...+2420) / 12 = 2254.17
+
+Step 2: Calculate slope (m)
+  m = Σ((X - X_mean)(Y - Y_mean)) / Σ((X - X_mean)²)
+  = 58.33 / 143.5 = 0.406
+
+Step 3: Calculate intercept (b)
+  b = Y_mean - m * X_mean
+  = 2254.17 - 0.406 * 6.5 = 2051.50
+
+Step 4: Trend line equation
+  Y = 0.406 * X + 2051.50
+
+Step 5: Predict future months
+  Month 13: Y = 0.406 * 13 + 2051.50 = $2057.78
+  Month 14: Y = 0.406 * 14 + 2051.50 = $2058.18
+  Month 15: Y = 0.406 * 15 + 2051.50 = $2058.59
+
+Step 6: Calculate confidence (R² value)
+  R² = 1 - (SS_res / SS_tot)
+  R² ranges from 0 to 1
+  • 0.9-1.0 = Very confident (90-100%)
+  • 0.7-0.9 = Confident (70-90%)
+  • 0.5-0.7 = Moderate confidence (50-70%)
+  • < 0.5 = Low confidence
+
+Prediction Output:
+  {
+    "prediction": 2057.78,
+    "nextQuarter": [2057.78, 2058.18, 2058.59],
+    "confidence": 96,
+    "range": {
+      "low": 2000,
+      "high": 2120
+    }
+  }
+
+Used in:
+  • Dashboard "next month estimate"
+  • Spending analysis predictions
+  • Prediction alerts
+
+---
+
+CALCULATION 11: MUTUAL FUND RISK ASSESSMENT
+─────────────────────────────────────
+Step 1: Calculate user savings rate
+  savingsRate = ((monthIncome - monthSpend) / monthIncome) * 100
+
+Step 2: Determine risk profile
+  IF savingsRate > 40%:
+    riskProfile = "HIGH"
+    reason = "High savings capacity, can recover from losses"
+    recommended_funds = equity funds (14-18% returns)
+  
+  ELSE IF savingsRate > 20%:
+    riskProfile = "MEDIUM"
+    reason = "Balanced savings, moderate risk suitable"
+    recommended_funds = balanced + large-cap (10-14% returns)
+  
+  ELSE:
+    riskProfile = "LOW"
+    reason = "Limited savings, conservative approach"
+    recommended_funds = liquid + debt (5-7% returns)
+
+Step 3: Filter and sort funds
+  matchedFunds = allFunds.filter(f => f.riskLevel >= riskProfile)
+  sortedFunds = matchedFunds.sortBy("expectedReturn").descending()
+
+Step 4: Return top recommendations
+  recommendations = sortedFunds.slice(0, 8)
+
+Example:
+  User savings rate: 35%
+  Risk Profile: MEDIUM
+  
+  Recommendation:
+    • HDFC Balanced Fund (12% return, risk: medium)
+    • ICICI Large-Cap Fund (13% return, risk: medium)
+    • Axis Equity Fund (14% return, risk: medium-high)
+    etc.
+
+Fund Database (20+ funds):
+  ┌─ Low Risk (Very Low, 5-6% return)
+  │  ├─ Liquid Funds (ICICI Liquid, HDFC Cash)
+  │  └─ Debt Funds (ICICI Prudential Bond)
+  │
+  ├─ Medium Risk (Moderate, 10-14% return)
+  │  ├─ Balanced Funds (HDFC Balanced 70:30)
+  │  └─ Large-Cap Equity (ICICI Prudential Bluechip, HDFC Top 100)
+  │
+  └─ High Risk (High, 14-18% return)
+     ├─ Mid-Cap Equity (Axis Mid-Cap, ICICI Mid-Cap)
+     └─ Focused Equity (HDFC Focused 30, Motilal Oswal Focused)
+
+---
+
+CALCULATION 12: BUDGET ALERT THRESHOLD
+─────────────────────────────────────
+Formula:
+  budgetThreshold = Exceeded when:
+    monthlySpendByCategory > budgetLimit_category
+
+Example:
+  User set budget for "Food & Dining": $500/month
+  Current month spending on food: $545
+  Alert triggered: "Exceeded Food & Dining budget by $45"
+
+Alert Settings:
+  • Warning level: >= 90% of budget
+  • Critical: >= 100% of budget (exceeded)
+  • Alert severity: warning
+
+---
+
+CALCULATION 13: LARGE TRANSACTION DETECTION
+─────────────────────────────────────
+Formula:
+  isLargeTransaction = IF:
+    amount > 500 OR
+    amount > (averageMonthlySpend * 0.2)
+
+Example 1:
+  Transaction: $800
+  $800 > $500 → Large transaction detected → Alert
+
+Example 2:
+  Average monthly spend: $2500
+  20% threshold: $2500 * 0.2 = $500
+  Transaction: $600
+  $600 > $500 → Large transaction detected → Alert
+
+Alert Message:
+  "Large expense detected: $800 Shopping"
+
+Used in:
+  • Transaction alerts
+  • Spending anomaly detection
+  • Budget monitoring
+
+================================================================================
+8. AUTHENTICATION SYSTEM
+================================================================================
+
+AUTHENTICATION FLOW
+─────────────────────────────────────
+
+Session-Based Authentication (Cookie + In-Memory Map)
+
+Flow Diagram:
+
+  User                          Frontend                      Backend
+   │                                │                           │
+   ├─ Enter credentials ──────────>│                           │
+   │                                │                           │
+   │                                ├─ POST /api/auth/login ──>│
+   │                                │                           │
+   │                                │                    Validate
+   │                                │                    Create Session
+   │                                │                    Generate ID
+   │                                │<─ 200 + sessionId cookie ├
+   │                                │                           │
+   │<─ Redirect + Cookie ────────────┤                           │
+   │                                │                           │
+   │   Cookie stored in browser      │                           │
+   │   (sent with every request)     │                           │
+   │                                │                           │
+
+Step 1: User Signs Up
+
+  POST /api/auth/signup
+  {
+    "name": "John Doe",
+    "email": "john@example.com",
+    "username": "johndoe",
+    "password": "securepass123",
+    "phoneNumber": "9876543210",
+    "panNumber": "ABCDE1234F"
+  }
+
+  Backend:
+    1. Validate input format (email, phone, PAN)
+    2. Check uniqueness:
+       - username not in users
+       - email not in users
+       - phoneNumber not in users
+       - panNumber not in users
+    3. If duplicate: Return 400 error
+    4. Create user:
+       user = {
+         id: generateUUID(),
+         username: "johndoe",
+         password: "securepass123",  // Stored plain (upgrade to bcrypt!)
+         email: "john@example.com",
+         name: "John Doe",
+         phoneNumber: "9876543210",
+         panNumber: "ABCDE1234F",
+         createdAt: timestamp
+       }
+    5. Save to storage.users
+    6. Create session:
+       sessionId = generateRandomToken()
+       storage.sessions.set(sessionId, user.id)
+    7. Return 201:
+       {
+         "success": true,
+         "user": { ...user (without password) },
+         "sessionId": sessionId
+       }
+    8. Frontend sets: Set-Cookie: sessionId=token; HttpOnly
+
+Step 2: User Logs In
+
+  POST /api/auth/login
+  {
+    "username": "johndoe",
+    "password": "securepass123"
+  }
+
+  Backend:
+    1. Retrieve user by username from storage
+    2. Verify password matches stored password
+    3. If no user or password wrong: Return 401
+    4. Create session (same as signup step 6)
+    5. Return user data + set cookie
+
+Step 3: Accessing Protected Routes
+
+  GET /api/user/summary
+  (Cookie auto-sent: sessionId=token)
+
+  Backend Middleware (requireAuth):
+    1. Extract sessionId from Cookie header
+    2. Look up sessionId in storage.sessions Map
+    3. Get userId from mapping
+    4. If not found: Return 401 "Not authenticated"
+    5. Store userId in request context
+    6. Continue to route handler
+    7. Route handler uses userId to fetch user-specific data
+
+  Frontend:
+    1. All API endpoints include credentials: 'include'
+    2. Cookie automatically attached by browser
+    3. Middleware validates on backend
+
+Step 4: Check Current Session
+
+  GET /api/auth/me
+  (Cookie: sessionId=token)
+
+  Backend:
+    1. Extract sessionId from cookie
+    2. Look up in sessions Map
+    3. If found: Return user data (frontend updates AuthContext)
+    4. If not found: Return 401 (redirect to login)
+
+  Frontend (AuthContext):
+    1. On app load, call /api/auth/me
+    2. If success: Set user in AuthContext, allow access
+    3. If 401: Keep not-authenticated state
+    4. Used by ProtectedRoute to conditionally render
+
+Step 5: User Logs Out
+
+  POST /api/auth/logout
+  (Cookie: sessionId=token)
+
+  Backend:
+    1. Extract sessionId from cookie
+    2. Delete sessionId from storage.sessions Map
+    3. Clear cookie: Set-Cookie: sessionId=; Max-Age=0
+    4. Return 200 success
+
+  Frontend:
+    1. Clear AuthContext (user = null)
+    2. Redirect to /login
+
+---
+
+SECURITY CONSIDERATIONS
+─────────────────────────────────────
+
+Current Implementation Issues:
+
+⚠️ CRITICAL SECURITY ISSUES:
+  1. Passwords stored as plain text
+     • Should use: bcrypt with salt rounds (10-12)
+     • Hash on signup: passwordHash = await bcrypt.hash(password, 10)
+     • Compare on login: await bcrypt.compare(password, passwordHash)
+  
+  2. Sessions stored in memory
+     • Lost on server restart
+     • No persistence
+     • Not scalable to multiple servers
+     • Better: Store sessions in Redis or database with expiration
+  
+  3. No HTTPS/TLS
+     • Cookies vulnerable to interception
+     • Production must use HTTPS only
+     • Enable HttpOnly flag on cookies
+  
+  4. No CSRF protection
+     • Missing CSRF tokens for state-changing requests
+     • Add CSRF token generation and validation
+  
+  5. No rate limiting
+     • Brute-force attacks possible
+     • Add rate limiter: max 5 login attempts per IP per 15 min
+  
+  6. No password requirements
+     • Min 6 chars is weak
+     • Should require: min 8 chars, mix upper/lower/numbers/symbols
+  
+  7. No 2FA support
+     • Placeholder UI exists but not implemented
+     • Should add SMS/email/authenticator app 2FA
+  
+  8. No session expiration
+     • Sessions never expire
+     • Should expire after 24-48 hours
+     • Add lastActivity tracking
+
+---
+
+FRONTEND AUTHENTICATION (AuthContext.tsx)
+─────────────────────────────────────
+
+React Context manages global auth state:
+
+  interface AuthContextType {
+    user: User | null
+    loading: boolean
+    login: (username: string, password: string) => Promise<void>
+    signup: (userData: SignupData) => Promise<void>
+    logout: () => Promise<void>
+    checkSession: () => Promise<void>
+  }
+
+Flow:
+
+  1. App mounts
+     → useEffect calls checkSession()
+     → GET /api/auth/me
+     → If success: Set user in context
+     → If 401: User remains null
+
+  2. User clicks login
+     → Form submits
+     → Call auth.login(username, password)
+     → POST /api/auth/login
+     → If success: Update context.user
+     → Redirect to /dashboard
+
+  3. User clicks logout
+     → Call auth.logout()
+     → POST /api/auth/logout
+     → Clear cookies
+     → Set context.user = null
+     → Redirect to /login
+
+  4. Protected routes render based on context.user
+     <ProtectedRoute>
+       {user ? <Dashboard /> : <Navigate to="/login" />}
+     </ProtectedRoute>
+
+---
+
+PASSWORD VALIDATION
+─────────────────────────────────────
+
+Current (Weak):
+  • Minimum 6 characters
+  • No complexity requirements
+
+Recommended (Strong):
+  • Minimum 12 characters
+  • At least 1 uppercase letter
+  • At least 1 lowercase letter
+  • At least 1 number
+  • At least 1 special character (!@#$%^&*)
+  • No common patterns (123456, qwerty)
+
+Zod Schema:
+  password: z.string()
+    .min(12, "Minimum 12 characters")
+    .regex(/[A-Z]/, "Must include uppercase")
+    .regex(/[a-z]/, "Must include lowercase")
+    .regex(/[0-9]/, "Must include number")
+    .regex(/[!@#$%^&*]/, "Must include special")
+
+================================================================================
+9. INTEGRATION POINTS
+================================================================================
+
+EXTERNAL API INTEGRATIONS
+─────────────────────────────────────
+
+1. PLAID BANK CONNECTION
+   ─────────────────────
+   Purpose: Import transactions from banks
+   Status: Configured but requires credentials
+   
+   Setup:
+     • Sign up at plaid.com/developers
+     • Get: PLAID_CLIENT_ID, PLAID_SECRET
+     • Set environment: PLAID_ENV=sandbox (testing) or production
+   
+   Features:
+     • Access 12,000+ financial institutions
+     • Fetch last 90 days of transactions
+     • Auto-categorize by Merchant Category Code (MCC)
+     • Support for checking/savings accounts
+   
+   Implementation File: backend/plaid.ts
+   
+   Integration Steps:
+     1. User clicks "Connect Bank" → Plaid modal opens
+     2. User selects bank and enters credentials (in Plaid, secure)
+     3. Plaid returns public token to frontend
+     4. Frontend sends to backend: POST /api/plaid/exchange-token
+     5. Backend exchanges public token → access token
+     6. Backend stores access token securely
+     7. Backend fetches accounts and transactions
+     8. Transactions imported to WealthPilot database
+     9. Dashboard updates show new transactions
+
+2. TESSERACT.JS OCR (Installed)
+   ──────────────────────────
+   Purpose: Extract text from passbook images
+   Status: Ready to use
+   
+   Features:
+     • Client-side OCR (no external service)
+     • Supports multiple languages (English pre-installed)
+     • Can add: Hindi, other Indian languages
+   
+   Usage in Project:
+     • User uploads passbook image
+     • OCR extracts all text
+     • Transaction parser identifies structure
+     • Transactions created in database
+   
+   Implementation File: backend/ocr-service.ts
+   
+   Accuracy:
+     • ~90% accuracy on clear documents
+     • Improves with preprocessing (image normalization)
+     • Fails on: Handwritten, damaged, or low-quality scans
+
+3. PDF.JS (Installed)
+   ─────────────────
+   Purpose: Extract text from PDF passbooks
+   Status: Ready
+   
+   Features:
+     • Parse PDF structure
+     • Extract text with layout
+     • Page-by-page processing
+     • Fallback to pdf2pic for OCR
+   
+   Usage:
+     • PDF uploaded → Extract text via pdfjs-dist
+     • If text extraction fails → Convert page to image
+     • Run OCR on image → Extract text
+     • Combine page texts
+
+4. SHARP IMAGE PREPROCESSING (Installed)
+   ─────────────────────────────────────
+   Purpose: Improve image quality for OCR
+   Status: Ready
+   
+   Preprocessing Steps:
+     • Grayscale conversion (removes color channels)
+     • Contrast normalization (increases sharpness)
+     • Edge sharpening (makes text clearer)
+     • Rotation/deskew (if needed)
+   
+   Impact: Improves OCR accuracy from ~80% to ~95%
+
+5. MONGODB (Optional, Installed)
+   ──────────────────────────────
+   Purpose: Persistent data storage
+   Status: Optional - configured but needs MONGODB_URI
+   
+   Connection String Format:
+     MONGODB_URI=mongodb://localhost:27017/wealthpilot
+     (local MongoDB)
+   
+     OR
+   
+     MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/wealthpilot
+     (MongoDB Atlas cloud)
+   
+   Usage:
+     • If MONGODB_URI set → Use MongoDB storage (backend/storage-mongodb.ts)
+     • If not set → Use in-memory storage (default)
+   
+   Collections:
+     • users: User accounts
+     • transactions: All financial transactions
+     • goals: User financial goals
+     • alerts: Notifications/alerts
+     • uploads: Uploaded passbooks (files)
+
+6. DRIZZLE ORM (Configured, Not Active)
+   ──────────────────────────────────
+   Purpose: PostgreSQL query builder
+   Status: Configured, ready for migration
+   
+   Configuration File: drizzle.config.ts
+   
+   When to Activate:
+     • Need PostgreSQL instead of MongoDB
+     • Want better type safety with ORM
+     • Plan to migrate from in-memory
+   
+   Steps to Activate:
+     1. Set DATABASE_URL environment variable
+     2. Update storage implementation
+     3. Run migrations: npm run db:migrate
+     4. Update storage layer to use Drizzle
+
+---
+
+INTERNAL INTEGRATIONS
+─────────────────────────────────────
+
+Frontend ↔ Backend Communication:
+
+All frontend API calls use:
+  • Fetch API with credentials: 'include'
+  • TanStack Query for caching and synchronization
+  • Automatic cookie handling (sessionId)
+  • JSON request/response format
+
+Example Frontend API Call:
+  GET /api/user/summary
+  
+  Frontend code:
+    const { data } = useQuery({
+      queryKey: ['summary'],
+      queryFn: async () => {
+        const res = await fetch('/api/user/summary', {
+          credentials: 'include'
+        })
+        return res.json()
+      }
+    })
+
+Backend Routing:
+
+All routes in backend/routes.ts:
+  • Follow REST conventions
+  • Authentication middleware on protected routes
+  • JSON response format
+  • Error handling middleware
+  • Logging/monitoring (prep for production)
+
+---
+
+FILE UPLOAD INTEGRATION
+─────────────────────────────────────
+
+Passbook Upload Pipeline:
+
+  User Browser
+      │
+      ├─ Select File (PDF/Image)
+      │ (max 10MB)
+      │
+      ├─ POST /api/transactions/upload-passbook
+      │ (FormData with file)
+      │
+      ├─ Multer (middleware)
+      │ ├─ Validate file type
+      │ ├─ Validate size
+      │ ├─ Save temporarily
+      │ └─ Pass to handler
+      │
+      ├─ OCR Service
+      │ ├─ Detect PDF vs Image
+      │ ├─ Extract text
+      │ ├─ Preprocess images
+      │ └─ Return raw text
+      │
+      ├─ Transaction Parser
+      │ ├─ Parse dates, amounts
+      │ ├─ Identify categories
+      │ └─ Create transaction objects
+      │
+      ├─ Database (MongoDB/In-Memory)
+      │ ├─ Bulk insert transactions
+      │ └─ Update user balance
+      │
+      └─ Response
+        ├─ "Imported X transactions"
+        ├─ Delete temp file
+        └─ Toast notification
+
+Files Stored:
+  • Temporary: /tmp/ (system temp)
+  • Permanent: /uploads/ (for file history)
+  • Metadata: MongoDB "uploads" collection
+
+================================================================================
+10. CONFIGURATION FILES
+================================================================================
+
+package.json
+─────────────
+Defines:
+  • Project metadata (name, version, description)
+  • Scripts (dev, build, start)
+  • Dependencies (npm packages)
+  • DevDependencies (development tools)
+
+Key Scripts:
+  • npm run dev: Start dev server (Vite + Express)
+  • npm run build: Build production bundles
+  • npm run preview: Preview production build locally
+  • npm run db:migrate: Run database migrations (Drizzle)
+
+Dependencies:
+  • React, TypeScript for frontend development
+  • Express for backend API
+  • MongoDB/Mongoose for database (optional)
+  • Chart.js for visualizations
+  • TanStack Query for state management
+  • Zod for validation
+
+---
+
+vite.config.ts
+─────────────
+Configures:
+  • Frontend build process (Vite)
+  • Development server settings
+  • API proxy to backend (/api → localhost:5000)
+  • Path aliases:
+    - @/ → src/
+    - @components/ → src/components/
+    - @shared → ../shared/
+    - @assets → src/assets/
+
+Development Server:
+  • Frontend: localhost:5173
+  • Backend: localhost:5000
+  • Proxy setup allows: fetch('/api/...')
+
+---
+
+tsconfig.json
+─────────────
+Configures:
+  • TypeScript compilation
+  • Module resolution (ES modules)
+  • Strict type checking enabled
+  • JSX support for React
+  • Path aliases matching vite.config.ts
+
+Strict Checks:
+  • noImplicitAny: true (no 'any' without explicit)
+  • strictNullChecks: true (null/undefined safety)
+  • strictFunctionTypes: true (function type safety)
+  • noUnusedLocals: true (error on unused variables)
+
+---
+
+tailwind.config.ts
+─────────────────
+Customizes:
+  • Tailwind CSS theme
+  • Color palette (primary, secondary, accent)
+  • Custom spacing/sizing
+  • Typography settings
+  • Dark mode support (if configured)
+
+Theme Variables:
+  • Colors: Primary (blue), secondary, accent, muted
+  • Spacing: Uses Tailwind standard 4px grid
+  • Border radius: Rounded, md, lg
+  • Shadows: Shadow, shadow-md, shadow-lg
+
+Used in:
+  • All component styling
+  • Responsive design (mobile-first)
+  • Dark mode variants
+
+---
+
+postcss.config.js
+─────────────────
+Configures:
+  • PostCSS processing
+  • Tailwind plugin (compiles Tailwind)
+  • Autoprefixer (adds browser prefixes)
+
+Builds CSS:
+  • Input: tailwind.config.ts + component classes
+  • Output: Optimized CSS bundle
+  • Tree-shaking: Unused styles removed
+
+---
+
+drizzle.config.ts
+─────────────────
+Configures:
+  • Drizzle ORM settings
+  • PostgreSQL connection
+  • Migration management
+  • Schema definitions location
+
+Status:
+  • Configured but not currently active
+  • Can migrate from in-memory/MongoDB to PostgreSQL
+  • Migrations folder structure prepared
+
+To Activate:
+  1. Set DATABASE_URL environment variable
+  2. Run: npm run db:migrate
+  3. Update storage implementation in backend/storage.ts
+
+---
+
+.env (Example)
+─────────────
+Environment variables:
+  
+  MONGODB_URI=mongodb://localhost:27017/wealthpilot
+    → MongoDB connection (optional)
+  
+  PLAID_CLIENT_ID=your_client_id
+  PLAID_SECRET=your_secret
+  PLAID_ENV=sandbox
+    → Plaid integration (for bank connection)
+  
+  DATABASE_URL=postgresql://user:pass@localhost/wealthpilot
+    → PostgreSQL connection (for future use)
+  
+  PORT=5000
+    → Backend server port
+  
+  NODE_ENV=development
+    → Environment (development/production)
+
+================================================================================
+11. END-TO-END WORKFLOW EXAMPLES
+================================================================================
+
+WORKFLOW 1: USER SIGNUP AND FIRST LOGIN
+─────────────────────────────────────
+Scenario: John creates account and logs in for first time
+
+Step 1: User visits site
+  • Navigates to localhost:5173 (Vite dev server)
+  • Sees landing page with sign-up link
+  • Clicks "Get Started" → Navigate to /signup
+
+Step 2: Sign up form
+  • Form has fields: Name, Email, Username, Password, Phone, PAN
+  • John enters:
+    - Name: John Doe
+    - Email: john@example.com
+    - Username: johndoe
+    - Password: SecurePass123
+    - Phone: 9876543210
+    - PAN: ABCDE1234F
+  
+  • Validation:
+    ✓ All fields filled
+    ✓ Email format valid (email@example.com)
+    ✓ Username: 7+ chars, alphanumeric
+    ✓ Phone: 10 digits only
+    ✓ PAN: 10 alphanumeric
+    ✓ Password: 6+ chars (weak, upgrade needed)
+  
+  • Checks uniqueness on backend:
+    ✓Username 'johndoe' not in database
+    ✓ Email 'john@example.com' not in database
+    ✓ Phone '9876543210' not in database
+    ✓ PAN 'ABCDE1234F' not in database
+  
+  • Submit: POST /api/auth/signup
+
+Step 3: Backend processes signup
+  1. Validate all fields (format + uniqueness)
+  2. Create user object:
+     {
+       id: "550e8400-e29b-41d4-a716-446655440000",
+       username: "johndoe",
+       password: "SecurePass123",  // Stored plain (SECURITY ISSUE)
+       email: "john@example.com",
+       name: "John Doe",
+       phoneNumber: "9876543210",
+       panNumber: "ABCDE1234F",
+       createdAt: "2025-03-22T10:30:00Z"
+     }
+  3. Store in database (in-memory Map by default)
+  4. Create session:
+     sessionId = "abc123def456..."
+     sessions.set(sessionId, user.id)
+  5. Return 201 response:
+     {
+       "success": true,
+       "user": { ...user without password },
+       "sessionId": sessionId
+     }
+  6. Set-Cookie header:
+     "sessionId=abc123def456...; HttpOnly; Path=/"
+
+Step 4: Frontend receives response
+  • Response 201 ✓
+  • AuthContext.user updated with user data
+  • sessionId cookie auto-set by browser
+  • Auto-redirect to /dashboard
+
+Step 5: Dashboard loads
+  • GET /api/user/summary (with sessionId cookie)
+  • Backend middleware validates session:
+    1. Extract sessionId from cookie
+    2. Look up in sessions Map
+    3. Get userId → John's ID
+    4. Load John's data
+  • Response: Dashboard summary (all zeros - new account)
+    {
+      "balance": 0,
+      "monthSpend": 0,
+      "monthIncome": 0,
+      "savingsRate": 0,
+      "trend": {...empty arrays...}
+    }
+  • Frontend displays:
+    - Summary cards (all show $0)
+    - Empty transactions
+    - No goals yet
+    - No alerts
+  • Shows call-to-action: "Upload passbook to get started"
+
+---
+
+WORKFLOW 2: UPLOAD PASSBOOK AND VIEW TRANSACTIONS
+─────────────────────────────────────
+Scenario: John has a bank passbook PDF, uploads it, and views imported transactions
+
+Step 1: John navigates to /transactions
+  • Page loads with empty transaction list
+  • Button: "Upload Passbook"
+
+Step 2: Upload modal opens
+  • Click "Upload Passbook"
+  • Modal appears with drag-drop zone
+  • John drags passbook.pdf (2.5MB)
+  • File selected: "passbook.pdf"
+  • Modal shows file name + size
+  • Click "Upload"
+
+Step 3: Frontend sends request
+  • POST /api/transactions/upload-passbook
+  • FormData with file: passbook.pdf
+  • Request includes sessionId cookie
+
+Step 4: Backend processes upload
+  1. Multer receives file
+     - Validates: Is PDF ✓
+     - Validates: Size 2.5MB < 10MB ✓
+     - Saves temporarily: /tmp/upload_12345.pdf
+  
+  2. OCR Service (extractTransactionsFromImage)
+     - Detects: PDF file
+     - pdfjs-dist reads PDF
+     - Page 1:
+       "Date        Description         Debit
+        15-Mar-2025 Salary Deposit             5000.00
+        16-Mar-2025 Starbucks               20.00"
+     - Extracts text→ Full PDF text extracted
+  
+  3. Transaction Parser (parseTransactions)
+     - Identifies lines with date + amount patterns
+     - Line 1: "15-Mar-2025 Salary Deposit 5000.00"
+       Parsed: date:15-03-2025, desc:Salary, amt:5000, type:income
+     - Line 2: "16-Mar-2025 Starbucks 20.00"
+       Parsed: date:16-03-2025, desc:Starbucks, amt:20, type:expense
+       Auto-category: Food & Dining
+     - Continues for all transactions...
+  
+  4. Database insertion
+     For each parsed transaction:
+       INSERT Transaction:
+       {
+         id: UUID,
+         userId: John's ID,
+         date: 15-03-2025,
+         description: "Salary",
+         amount: 5000.00,
+         category: "Income",
+         type: "income",
+         createdAt: now
+       }
+       
+       (continues for all 47 transactions)
+  
+  5. Update user balance (calculated, not stored)
+     SUM(income) - SUM(expense) = new balance
+  
+  6-. Delete temp file: /tmp/upload_12345.pdf
+  
+  7. Response 201:
+     {
+       "success": true,
+       "imported": 47,
+       "failed": 0,
+       "message": "Successfully imported 47 transactions"
+     }
+
+Step 5: Frontend receives response
+  • Toast notification: "➕ Imported 47 transactions"
+  • Modal closes
+  • useQuery invalidates: queryClient.invalidateQueries('transactions')
+  • Page refetches: GET /api/transactions
+
+Step 6: Transactions page updates
+  • Lists all 47 imported transactions
+    - Most recent first: Sorted by date DESC
+    - Shows: Date | Description | Category | Amount | Type
+  • Example:
+    29-Mar-2025 | Coffee Shop | Food & Dining | $4.50 | Expense
+    28-Mar-2025 | Salary | Income | $5000 | Income
+    ...
+  • User can:
+    - Click transaction → Edit category modal
+    - Search: "coffee" → Filters to coffee transactions
+    - Filter category: "Food & Dining" → Shows food spending
+    - Sort: By date (default), amount, category
+
+Step 7: Dashboard auto-updates
+  • GET /api/user/summary (auto-refresh)
+  • New values calculated:
+    {
+      "balance": 2847.50,  // After income/expenses
+      "monthSpend": 347.50,
+      "monthIncome": 5000.00,
+      "savingsRate": 93.0,  // (5000-347.5)/5000 * 100
+      "trend": {...}
+    }
+  • Summary cards update:
+    - Balance: $2,847.50
+    - This month: $347.50
+    - Income: $5,000.00
+    - Savings: 93%
+  • Spending chart refreshes
+
+---
+
+WORKFLOW 3: SET GOAL AND TRACK PROGRESS
+─────────────────────────────────────
+Scenario: John wants to save for vacation, creates goal, adds progress
+
+Step 1: Navigate to /goals
+  • Empty state: "No goals yet"
+  • Button: "Create Goal"
+
+Step 2: Create goal form
+  • Click "Create Goal"
+  • Form appears with fields:
+    - Goal Name: "Vacation to Europe"
+    - Target Amount: "5000"
+    - Deadline: "2025-08-31"
+    - Category: "Vacation"
+  
+  • Validation:
+    ✓ All fields filled
+    ✓ Amount > 0
+    ✓ Deadline in future
+    ✓ Category selected
+  
+  • Submit: POST /api/goals
+
+Step 3: Backend creates goal
+  1. Validate input
+  2. Create goal:
+     {
+       id: UUID,
+       userId: John's ID,
+       name: "Vacation to Europe",
+       targetAmount: 5000,
+       currentAmount: 0,
+       deadline: "2025-08-31",
+       category: "Vacation",
+       status: "active",
+       createdAt: now
+     }
+  3. Store in database
+  4. Response 201: { success: true, goal: {...} }
+
+Step 4: Frontend updates
+  • Toast: "✓ Goal created successfully"
+  • Form clears
+  • Goals list refreshes
+
+Step 5: View goal
+  • Goal card displayed:
+    - Name: "Vacation to Europe"
+    - Target: $5,000
+    - Current: $0
+    - Progress bar: 0% filled
+    - Deadline: "In 163 days"
+  • Buttons: [Edit] [Delete] [Add Progress]
+
+Step 6: Add progress (multiple times)
+  • John gets paycheck, decides to save $500 for vacation
+  • Click [Add Progress]
+  • Dialog: "Add progress"
+  • Input: "500"
+  • Submit: PUT /api/goals/{goalId}/progress
+    { "amount": 500 }
+
+Step 7: Backend updates progress
+  1. Retrieve goal
+  2. currentAmount += 500 → 500
+  3. Calculate progress: (500 / 5000) * 100 = 10%
+  4. Update database
+  5. Check if completed: 500 < 5000, not complete
+  6. Response: { success: true, goal: {...updated...} }
+
+Step 8: Goal card updates
+  - Current: $500
+  - Progress bar: 10% filled
+  - "In 163 days"
+
+Step 9: Later (simulate continuation)
+  • John adds $500 every Month
+  - Month 2: $1000 (20%)
+  - Month 3: $1500 (30%)
+  - ...
+  - Month 10: $5000 (100%)
+  
+  • When currentAmount = targetAmount:
+    - Backend auto-sets status = "completed"
+    - Creates alert: "🎉 Vacation goal achieved!"
+    - Frontend shows: "Completed!" badge
+    - Moves to "Completed Goals" tab
+
+---
+
+WORKFLOW 4: VIEW SPENDING ANALYSIS
+─────────────────────────────────────
+Scenario: John wants to understand his spending patterns
+
+Step 1: Navigate to /spending-analysis
+  • Page loads
+  • Default period: "Last 3 months"
+  • Fetches: GET /api/analytics/spending-analysis?period=3
+
+Step 2: Backend analyzes spending
+  1. Retrieve all transactions for John (last 3 months)
+  2. Separate by category:
+     - Food & Dining: $347.50 (18 transactions)
+     - Transportation: $125.00 (8 transactions)
+     - Shopping: $450.00 (12 transactions)
+     - Bills: $300.00 (3 transactions)
+     - Other: $75.00 (5 transactions)
+     Total: $1,297.50
+  
+  3. Calculate percentages:
+     - Food: (347.50 / 1297.50) * 100 = 26.8%
+     - Transport: (125 / 1297.50) * 100 = 9.6%
+     - Shopping: (450 / 1297.50) * 100 = 34.7%
+     - Bills: (300 / 1297.50) * 100 = 23.1%
+     - Other: (75 / 1297.50) * 100 = 5.8%
+  
+  4. Monthly breakdown:
+     - Month 1 (Jan): income $5000, expense $440
+     - Month 2 (Feb): income $5000, expense $430
+     - Month 3 (Mar): income $5500, expense $427.50
+  
+  5. Statistics:
+     - Average monthly: (440+430+427.5)/3 = $432.50
+     - Highest: $440
+     - Lowest: $427.50
+     - Variance: Calculate std dev = $6.35
+  
+  6. AI Prediction (Linear Regression):
+     - Data points: (1, 440), (2, 430), (3, 427.5)
+     - Slope: -6.25 (spending decreasing)
+     - Next month prediction: $427.5 + (-6.25) = $421.25
+     - Confidence: 95% (R² = 0.95)
+  
+  7. Generate suggestions:
+     - "Great! Spending decreased 3% last month"
+     - "Shopping is your largest category (35%)"
+     - "Consider meal planning to reduce food costs"
+  
+  8. Response:
+     {
+       "analysis": {
+         "period": "Last 3 months",
+         "categories": [
+           {"name": "Shopping", "total": 450, "percentage": 34.7},
+           ...
+         ],
+         "monthlyData": [...],
+         "statistics": {...},
+         "predictions": {
+           "nextMonth": 421.25,
+           "confidence": 95
+         },
+         "suggestions": [...]
+       }
+     }
+
+Step 3: Frontend displays analysis
+  A. Category Breakdown
+     • Pie chart: 5 colored segments
+       - Shopping (blue): 34.7%
+       - Food (green): 26.8%
+       - Bills (orange): 23.1%
+       - Transport (red): 9.6%
+       - Other (gray): 5.8%
+     • Table below:
+       Category | Amount | %
+       Shopping | $450 | 34.7%
+       Food | $347.50 | 26.8%
+       ...
+  
+  B. Monthly Trend
+     • Line chart: 3 months
+       X: Jan, Feb, Mar
+       Y: Amounts
+       Color: Lines for income (green) and expense (red)
+     • Shows income stable at ~$5000-5500
+     • Shows expense stable at ~$430
+  
+  C. Key Statistics
+     • Average Monthly: $432.50
+     • Highest: $440
+     • Lowest: $427.50
+     • Variance: Low (good consistency)
+  
+  D. AI Prediction Box
+     • "Next Month Estimate: $421.25"
+     • "Confidence: 95%"
+     • "Spending trend: Decreasing ↓"
+  
+  E. Suggestions
+     • "Great! Spending decreased 3% last month"
+     • "Shopping is your largest category (35%)"
+     • "Consider meal planning to reduce food costs"
+
+Step 4: User interacts
+  • Click category in pie chart → Drill down to shopping transactions
+  • Change period: Select "Last 6 months"
+    - Page refetches with period=6
+    - All charts/stats update
+  • Compare periods: Selector for date ranges
+
+---
+
+WORKFLOW 5: GET MUTUAL FUND RECOMMENDATIONS
+─────────────────────────────────────
+Scenario: John wants investment recommendations
+
+Step 1: Navigate to /mutual-funds
+  • Page fetches: GET /api/mutual-funds/recommendations
+
+Step 2: Backend analyzes financial profile
+  1. Calculate monthly metrics:
+     - Monthly income: $5000 (from transactions)
+     - Monthly expense: $432
+     - Savings rate: (5000-432)/5000 * 100 = 91.36%
+  
+  2. Determine risk profile:
+     - IF savingsRate > 40%: riskProfile = "HIGH"
+     - 91.36% > 40% → HIGH RISK PROFILE
+  
+  3. Filter funds:
+     - Recommended funds: HIGH risk funds
+     - Equity funds (14-18% return)
+     - Mid-cap, Focused funds
+  
+  4. Example funds:
+     - HDFC Focused 30 (18% return, very high risk)
+     - Motilal Oswal Focused (17% return, very high risk)
+     - Axis Mid-Cap (16% return, high risk)
+     - ICICI Mid-Cap (15% return, high risk)
+     - etc.
+  
+  5. Response:
+     {
+       "riskProfile": "HIGH",
+       "recommendations": [
+         {
+           "name": "HDFC Focused 30",
+           "category": "Focused Equity",
+           "expectedReturn": 18,
+           "riskLevel": "Very High",
+           "expenseRatio": 0.65,
+           "minimumInvestment": 5000,
+           "nav": 145.32,
+           "ratings": {"oneYear": 22, "threeYear": 15, "fiveYear": 12}
+         },
+         ...
+       ],
+       "rationale": "With a 91% savings rate, you can take high risk..."
+     }
+
+Step 3: Frontend displays recommendations
+  • Section 1: Profile Summary
+    "Your Financial Profile"
+    - Monthly Income: $5,000
+    - Monthly Expense: $432
+    - Savings Rate: 91%
+    - Risk Profile: HIGH
+
+  • Section 2: Recommended Funds (Top 5)
+    Cards showing:
+    - Fund name + house
+    - Category
+    - Expected return (18%)
+    - Risk level (bar chart)
+    - Minimum investment: $5,000
+    - Expense ratio: 0.65%
+    - Button: [Learn More] [Invest]
+
+  • Section 3: All Funds (20+)
+    - Filter by category
+    - Sort by return / risk / investment
+    - Compare feature (select 2-3, side-by-side)
+
+Step 4: John explores
+  • Clicks "Learn More" on HDFC Focused 30
+  • Modal shows:
+    - Full description
+    - Historical returns (1Y/3Y/5Y)
+    - Fund house info
+    - Management team
+    - Risk profile chart
+    - [Invest] button (opens external link)
+
+================================================================================
+12. PRODUCTION READINESS CHECKLIST
+================================================================================
+
+✅ READY FOR DEPLOYMENT:
+─────────────────────────
+  ✓ TypeScript for type safety
+  ✓ Input validation via Zod schemas
+  ✓ Error handling middleware
+  ✓ Session management with cookies
+  ✓ Environment variable configuration
+  ✓ Responsive UI (mobile-first Tailwind)
+  ✓ API endpoint documentation (in this file)
+  ✓ OCR service for document processing
+  ✓ Database abstraction (multiple storage options)
+  ✓ File upload handling (Multer with validation)
+  ✓ CORS configuration (partial)
+  ✓ Build process (Vite)
+  ✓ Development server setup
+
+⚠️ REQUIRES BEFORE PRODUCTION:
+─────────────────────────────────
+
+1. SECURITY HARDENING
+   [ ] Implement password hashing (bcrypt)
+   [ ] Enable HTTPS/SSL certificates
+   [ ] Add CSRF protection
+   [ ] Implement rate limiting (5 attempts/15min)
+   [ ] Add input sanitization (prevent SQL injection)
+   [ ] Secure cookie flags (HttpOnly, Secure, SameSite)
+   [ ] CORS: Specify allowed origins (not wildcard)
+   [ ] API key protection (Plaid credentials)
+   [ ] Session timeout (24-48 hours max)
+   [ ] Password strength requirements (12+ chars, mixed)
+   [ ] 2FA implementation (SMS or authenticator)
+
+2. DATABASE
+   [ ] Set up MongoDB Atlas or PostgreSQL
+   [ ] Configure backups (daily minimum)
+   [ ] Enable encryption at rest
+   [ ] Test disaster recovery
+   [ ] Performance tuning (indexing)
+   [ ] Connection pooling setup
+   [ ] Read replicas (for scale)
+
+3. MONITORING & LOGGING
+   [ ] Set up error tracking (Sentry)
+   [ ] Add application performance monitoring (APM)
+   [ ] Implement logging (Winston, Morgan)
+   [ ] Create dashboards for metrics
+   [ ] Set up alerts for critical errors
+   [ ] Log all authentication attempts
+   [ ] API response time monitoring
+
+4. PERFORMANCE OPTIMIZATION
+   [ ] Enable gzip compression
+   [ ] Implement CDN for static assets
+   [ ] Optimize image sizes (compress passbooks)
+   [ ] Cache API responses (Redis)
+   [ ] Database query optimization
+   [ ] Frontend bundle analysis (reduce size)
+   [ ] Lazy load components
+   [ ] Image optimization for OCR
+
+5. TESTING
+   [ ] Unit tests for backend services
+   [ ] Integration tests for APIs
+   [ ] Frontend component tests
+   [ ] E2E tests for workflows
+   [ ] Load testing (users concurrent)
+   [ ] Security testing (penetration test)
+   [ ] OCR accuracy testing on various documents
+
+6. DEPLOYMENT
+   [ ] Containerization (Docker)
+   [ ] Kubernetes orchestration (optional)
+   [ ] CI/CD pipeline (GitHub Actions)
+   [ ] Automated testing on commits
+   [ ] Blue-green deployments
+   [ ] Rollback procedures
+   [ ] Database migration strategy
+   [ ] Environment parity (dev ≠ staging ≠ prod)
+
+7. COMPLIANCE & LEGAL
+   [ ] Data privacy policy (GDPR if EU users)
+   [ ] Terms of service
+   [ ] PCI-DSS for financial data (if needed)
+   [ ] India data localization laws review
+   [ ] PAN data compliance
+   [ ] Account deletion procedures
+   [ ] Data export functionality (user requests)
+
+8. INTEGRATIONS
+   [ ] Plaid credentials setup
+   [ ] Plaid webhook setup (sync updates)
+   [ ] Email notifications (SendGrid/Mailgun)
+   [ ] SMS notifications (Twilio)
+   [ ] Push notifications (future)
+   [ ] Analytics tracking (Google Analytics)
+
+9. DOCUMENTATION
+   [ ] API documentation (Swagger/OpenAPI)
+   [ ] Database schema documentation
+   [ ] Deployment guide
+   [ ] Environment variable guide
+   [ ] Troubleshooting guide
+   [ ] Architecture diagrams
+   [ ] User manual
+
+10. MAINTENANCE PLAN
+    [ ] Regular security updates
+    [ ] Dependency updates (monthly)
+    [ ] Database cleanup (old data)
+    [ ] Alert monitoring (24/7)
+    [ ] Support email/contact setup
+    [ ] Incident response plan
+    [ ] Change management process
+
+ESTIMATED TIMELINE:
+  • Quick deployment (minimum security): 1-2 weeks
+  • Production-ready robust: 3-4 weeks
+  • Fully hardened + compliance: 6-8 weeks
+
+RECOMMENDATIONS FOR MVP:
+  1. Start with MongoDB Atlas (managed service)
+  2. Use Railway or Vercel for hosting
+  3. Implement basic auth (bcrypt minimum)
+  4. Enable HTTPS only
+  5. Add rate limiting
+  6. Set up Sentry for error tracking
+  7. Create basic CI/CD pipeline
+  8. Run security audit
+
+================================================================================
+END OF DOCUMENTATION
+================================================================================
+
+This comprehensive documentation covers all aspects of the WealthPilot project,
+from architecture to implementation details to production readiness.
+
+For questions or updates, refer to the README.md or relevant source files in
+the codebase.
+
+Last Updated: March 22, 2025
+Project Version: 1.0 (Development)
+Documentation Status: Complete & Comprehensive

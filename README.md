@@ -77,21 +77,18 @@ The application will be available at:
 - Frontend & Backend: http://localhost:5000
 
 #### Login Credentials
-```
-Username: demo
-Password: demo123
-```
-
 ### Available Scripts
 
-- `npm run dev` - Start the development server (frontend + backend)
-- `npm run build` - Build for production
+- `npm run dev` - Start the frontend development server
+- `npm run build` - Build the frontend for production
+- `npm run dev:backend` - (Optional) Start the backend once it’s ready
+- `npm run build:full` - Build both frontend and backend bundles
 - `npm run preview` - Preview production build locally
 
 ## Project Structure
 
 ```
-├── client/                 # Frontend React application
+├── frontend/               # Frontend React application
 │   ├── src/
 │   │   ├── components/     # Reusable UI components
 │   │   │   ├── ui/         # shadcn/ui components
@@ -117,7 +114,7 @@ Password: demo123
 │   │   ├── App.tsx         # Main app component
 │   │   └── index.css       # Global styles
 │   └── index.html
-├── server/                 # Backend Express server
+├── backend/                # Backend Express server
 │   ├── index.ts            # Server entry point
 │   ├── routes.ts           # API routes
 │   ├── storage.ts          # In-memory storage implementation
@@ -178,24 +175,6 @@ The application uses in-memory storage with realistic seeded data:
 - AI-generated spending predictions
 
 Use the Admin panel to reset mock data during development.
-
-### Adding Real Backend
-
-To connect a real backend:
-
-1. **Replace In-Memory Storage**: Update `server/storage.ts` to use a real database (PostgreSQL, MongoDB, etc.)
-
-2. **Implement Authentication**: Replace stub authentication with proper session/JWT management
-
-3. **Add Plaid Integration**:
-   - Sign up at https://plaid.com/developers
-   - Install Plaid SDK: `npm install plaid`
-   - Implement endpoints in `server/routes.ts`:
-     - `POST /api/integrations/plaid/create-link-token`
-     - `POST /api/integrations/plaid/exchange-token`
-     - `GET /api/integrations/plaid/transactions`
-
-4. **Environment Variables**: Add necessary API keys to `.env`
 
 ### Testing
 

@@ -10,6 +10,8 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
+  phoneNumber: text("phone_number").notNull().unique(),
+  panNumber: text("pan_number").notNull().unique(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -37,6 +39,8 @@ export const transactions = pgTable("transactions", {
 export const insertTransactionSchema = createInsertSchema(transactions).omit({
   id: true,
   createdAt: true,
+}).extend({
+  date: z.coerce.date(),
 });
 
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
@@ -61,6 +65,7 @@ export const insertGoalSchema = createInsertSchema(goals).omit({
 }).extend({
   currentAmount: z.string().optional(),
   status: z.string().optional(),
+  deadline: z.coerce.date().optional(),
 });
 
 export type InsertGoal = z.infer<typeof insertGoalSchema>;
@@ -98,6 +103,7 @@ export type UserSummary = {
   trend: {
     labels: string[];
     values: number[];
+    incomeValues: number[];
   };
 };
 
@@ -105,6 +111,24 @@ export type Prediction = {
   month: string;
   estimatedSpending: number;
   confidence: number;
+};
+
+export type MutualFundRecommendation = {
+  id: string;
+  name: string;
+  schemeCode?: string; // AMFI Scheme Code for live data
+  nav?: number; // Current Net Asset Value
+  navDate?: string; // Date of the NAV
+  fundType: "equity" | "debt" | "hybrid" | "liquid";
+  category: string;
+  riskLevel: "low" | "medium" | "high";
+  expectedReturn: number; // percentage
+  minimumInvestment: number;
+  expenseRatio: number; // percentage
+  description: string;
+  pros: string[];
+  cons: string[];
+  suitableFor: string;
 };
 
 export type AuthResponse = {
@@ -124,6 +148,18 @@ export const loginSchema = z.object({
 });
 
 export type LoginData = z.infer<typeof loginSchema>;
+
+// Signup schema
+export const signupSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  email: z.string().email("Enter a valid email address"),
+  username: z.string().min(3, "Username must be at least 3 characters").max(20, "Username must be at most 20 characters").regex(/^[a-zA-Z0-9_-]+$/, "Username can only contain letters, numbers, underscore, and dash"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  phoneNumber: z.string().regex(/^[0-9]{10}$/, "Phone number must be 10 digits"),
+  panNumber: z.string().regex(/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/, "PAN must be in format: AAAAA1234B"),
+});
+
+export type SignupData = z.infer<typeof signupSchema>;
 
 // Categories
 export const TRANSACTION_CATEGORIES = [

@@ -21,12 +21,12 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      "@": path.resolve(import.meta.dirname, "client", "src"),
+      "@": path.resolve(import.meta.dirname, "frontend", "src"),
       "@shared": path.resolve(import.meta.dirname, "shared"),
       "@assets": path.resolve(import.meta.dirname, "attached_assets"),
     },
   },
-  root: path.resolve(import.meta.dirname, "client"),
+  root: path.resolve(import.meta.dirname, "frontend"),
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
@@ -35,6 +35,25 @@ export default defineConfig({
     fs: {
       strict: true,
       deny: ["**/.*"],
+    },
+    proxy: {
+      "/api": {
+        target: "http://localhost:5000",
+        changeOrigin: true,
+        cookieDomainRewrite: "localhost",
+        onProxyReq: (proxyReq, req, res) => {
+          // Forward cookies from browser to backend
+          if (req.headers.cookie) {
+            proxyReq.setHeader('Cookie', req.headers.cookie);
+          }
+        },
+        onProxyRes: (proxyRes, req, res) => {
+          // Forward cookies from backend to browser
+          if (proxyRes.headers['set-cookie']) {
+            res.setHeader('Set-Cookie', proxyRes.headers['set-cookie']);
+          }
+        },
+      },
     },
   },
 });
